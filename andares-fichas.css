@@ -80,3 +80,13 @@ button.dice-launch{background:linear-gradient(145deg,#234c85,#142b50);border-col
 .roll-attr-buttons button[aria-pressed="true"] strong{color:#ffe09b}
 .roll-attr-hint{font-size:10px;color:#8e9eb5}
 @media(max-width:500px){.roll-config{gap:10px}.roll-attributes{width:100%}.roll-attr-buttons{width:min(100%,340px);gap:5px}.roll-attr-buttons button{min-width:0;padding:8px 4px;gap:4px}.roll-attr-buttons button strong{font-size:14px}}
+
+/* Free manual white dice: centered add button, count alongside, click a die to remove it. */
+.roll-reserve{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:4px auto 0;max-width:600px}
+#rollPlus{grid-column:2;padding:8px 14px;background:#172b43;border:1px solid #ae935d;color:#f4e1b8;font-size:13px;font-weight:600}
+#rollReserve{grid-column:3;justify-self:start;color:#aabbd1;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.white-die[role="button"]{cursor:pointer;touch-action:manipulation;border-radius:8px;outline-offset:4px}
+.white-die[role="button"]:not([aria-disabled="true"]):hover .die-view{filter:brightness(1.12)}
+.white-die[role="button"]:focus-visible{outline:2px solid #e7c17e}
+.white-die[aria-disabled="true"]{cursor:default}
+@media(max-width:500px){.roll-reserve{gap:6px}#rollPlus{padding:7px 10px;font-size:12px}#rollReserve{font-size:11px}}
