@@ -30,7 +30,7 @@ window.AndaresShop=function({rpc,isMaster,open,remember}){
   const main=$('shopMain'),pending=$('shopPending');main.hidden=category!=='main';pending.hidden=category==='main';
   if(category!=='main'){pending.textContent='Loja de '+categories.find(x=>x[0]===category)[1].toLowerCase()+' — cartas em preparação.';return}
   const master=isMaster(),controls=$('shopControls');controls.hidden=!master;
-  const deck=$('shopDeck');deck.replaceChildren(back());updateControls();deck.setAttribute('aria-label',master?'Ver ordem do baralho':'Baralho da loja');$('shopDeckCount').textContent=data?data.count+' cartas no baralho':'Carregando baralho…';
+  const deck=$('shopDeck');deck.replaceChildren(back());updateControls();deck.setAttribute('aria-label',master?'Ver ordem do baralho':'Baralho da loja');$('shopDeckCount').textContent=data?data.count+' cartas no baralho':'— cartas no baralho';
   $('shopDiscard').textContent=master&&data?data.discard_count+' no descarte':'';
   const slots=$('shopSlots');slots.replaceChildren();
   for(let i=0;i<4;i++){const id=data?.slots[i]||0,slot=make('div',undefined,'shop-slot');
@@ -54,7 +54,7 @@ window.AndaresShop=function({rpc,isMaster,open,remember}){
  async function refresh(){if(!visible||reading||busy)return;reading=true;const stamp=epoch;try{const x=await rpc('andares_shop_read');if(stamp===epoch&&visible&&!busy)apply(x)}catch(e){if(stamp===epoch&&visible)$('shopStatus').textContent=error(e)}finally{reading=false}}
  async function action(kind){
   if(!isMaster()||busy||animationTimer!==null||!data||(kind==='store'&&!data.slots.some(Boolean))||(kind==='shuffle'&&data.count<2))return;
-  busy=true;epoch++;updateControls();try{const x=await rpc('andares_shop_action',{p_action:kind,p_expected:data.revision});apply(x);$('shopStatus').textContent=kind==='store'?'Cartas guardadas no baralho.':kind==='shuffle'?'Baralho embaralhado.':'Quatro cartas distribuídas.'}catch(e){$('shopStatus').textContent=error(e)}finally{busy=false;updateControls()}
+  busy=true;epoch++;updateControls();try{const x=await rpc('andares_shop_action',{p_action:kind,p_expected:data.revision});apply(x)}catch(e){$('shopStatus').textContent=error(e)}finally{busy=false;updateControls()}
  }
  $('shopDeck').onclick=deckList;$('shopShuffle').onclick=()=>action('shuffle');$('shopDeal').onclick=()=>action('deal');$('shopStore').onclick=()=>action('store');
  return {show(cat){visible=true;if(categories.some(x=>x[0]===cat))category=cat;render();refresh();if(!poll)poll=setInterval(()=>{if(!document.hidden)refresh()},1200)},hide(){visible=false;clearAnimation();epoch++;if(poll){clearInterval(poll);poll=null}},category:()=>category,async restore(d){if(!data)await refresh();if(d?.kind==='shopDeck')deckList();else if(d?.kind==='shopCard'&&Number.isInteger(d.id))zoom(d.id)}}

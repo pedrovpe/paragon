@@ -333,3 +333,9 @@ button.dice-launch{background:linear-gradient(145deg,#234c85,#142b50);border-col
 @keyframes shop-shuffle-a{0%,100%{transform:translate(0,0) rotate(0)}20%{transform:translate(-12%, -12%) rotate(-10deg)}40%{transform:translate(15%,5%) rotate(7deg)}60%{transform:translate(-13%,-5%) rotate(-8deg)}80%{transform:translate(8%,4%) rotate(3deg)}}
 @keyframes shop-shuffle-b{0%,100%{transform:translate(0,0) rotate(0)}20%{transform:translate(14%,9%) rotate(9deg)}40%{transform:translate(-10%,-5%) rotate(-6deg)}60%{transform:translate(12%,8%) rotate(8deg)}80%{transform:translate(-5%,-2%) rotate(-3deg)}}
 @media(prefers-reduced-motion:reduce){.shop-flight,.shop-shuffle-packet{display:none}.shop-shuffling>.shop-back{opacity:1}}
+
+/* Keep the shop geometry fixed: no in-flow action messages or wrapping counters. */
+#shopStatus.shop-error-toast{position:fixed;z-index:1100;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:min(90vw,520px);margin:0;padding:10px 16px;border:1px solid #bd6b73;border-radius:9px;background:#44232f;color:#ffe1df;font-size:13px;line-height:1.45;text-align:center;overflow-wrap:anywhere;box-shadow:0 4px 20px #0008;pointer-events:none}
+#shopStatus.shop-error-toast:empty{display:none}
+.shop-deck-count{line-height:18px;min-height:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#shopDiscard{line-height:17px;min-height:17px;white-space:nowrap;font-variant-numeric:tabular-nums}
