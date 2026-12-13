@@ -339,3 +339,14 @@ button.dice-launch{background:linear-gradient(145deg,#234c85,#142b50);border-col
 #shopStatus.shop-error-toast:empty{display:none}
 .shop-deck-count{line-height:18px;min-height:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
 #shopDiscard{line-height:17px;min-height:17px;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* Card zoom: the card itself is the only visible panel. Other dialogs keep their frame. */
+#dialog.shop-card-only{width:min(96vw,410px);max-width:none;max-height:94dvh;padding:36px 12px 12px;background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible}
+#dialog.shop-card-only::backdrop{background:#000b}
+#dialog.shop-card-only .dialog-head{position:absolute;inset:0 12px auto auto;display:block;margin:0;padding:0;background:transparent;border:0}
+#dialog.shop-card-only #dialogTitle{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#dialog.shop-card-only #closeDialog{width:30px;height:30px;padding:0;display:grid;place-items:center;background:transparent;border:0;box-shadow:none;color:#fff;font-size:22px;line-height:1}
+#dialog.shop-card-only #closeDialog:focus-visible{outline:2px solid #e6bf70;outline-offset:1px}
+#dialog.shop-card-only #dialogBody{background:transparent;border:0;padding:0;margin:0}
+#dialog.shop-card-only .shop-zoom{width:min(100%,340px,calc(64dvh - 40px));margin:0 auto;padding:0;background:transparent;border:0}
+#dialog.shop-card-only .shop-zoom .shop-card-face{box-shadow:0 10px 30px #0008}

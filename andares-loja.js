@@ -21,7 +21,7 @@ window.AndaresShop=function({rpc,isMaster,open,remember}){
  function face(id){const c=cards.find(x=>x.id===id),e=make('div',undefined,'shop-card-face shop-front');
   if(!c)return back();
   e.append(make('span',c.type,'shop-card-type'),make('div',undefined,'shop-card-art'),make('strong',c.name),make('p',c.description),make('small','DEMONSTRAÇÃO · '+String(id).padStart(2,'0')));e.querySelector('.shop-card-art').append(logo());return e}
- function zoom(id){if(!data?.slots.includes(id))return;modal={kind:'shopCard',id};remember('shopCard',{id});const b=open(cards.find(x=>x.id===id)?.name||'Carta');const wrap=make('div',undefined,'shop-zoom');wrap.append(face(id));b.append(wrap)}
+ function zoom(id){if(!data?.slots.includes(id))return;modal={kind:'shopCard',id};remember('shopCard',{id});const b=open(cards.find(x=>x.id===id)?.name||'Carta','shop-card-only');const wrap=make('div',undefined,'shop-zoom');wrap.append(face(id));b.append(wrap)}
  function deckList(){if(!isMaster()||!Array.isArray(data?.deck))return;modal={kind:'shopDeck'};remember('shopDeck');const b=open('Baralho · '+data.deck.length+' cartas');b.append(make('p','Ordem atual — a primeira carta é o topo do baralho.','dialog-note'));
   const list=make('div',undefined,'shop-deck-list');data.deck.forEach((id,i)=>{const c=cards.find(x=>x.id===id),row=make('div',undefined,'shop-deck-row'),mini=make('div',undefined,'shop-deck-mini'),info=make('div');mini.append(face(id));info.append(make('strong',String(i+1).padStart(2,'0')+' · '+c.name),make('p',c.type,'sub'));row.append(mini,info);list.append(row)});if(!data.deck.length)list.append(make('p','Baralho vazio. Ao distribuir novamente, o descarte será reaproveitado.','sub'));b.append(list)}
  function render(animate=false){
