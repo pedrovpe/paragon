@@ -199,3 +199,15 @@ button.dice-launch{background:linear-gradient(145deg,#234c85,#142b50);border-col
 .board-hero .board-token-label{align-self:end;margin-bottom:0;background:#713b17e8;padding:2px 4px;width:100%;text-align:center;font-size:clamp(8px,2vw,12px)}
 #boardHint{text-align:center;max-width:620px;margin:10px auto}
 @media(max-width:500px){.combat-board{gap:1px}.board-token{width:86%;border-width:2px}.board-hero .board-token-label{padding:1px 0;font-size:9px}.board-monster .board-token-label{font-size:12px}}
+
+/* Procedural arena: stone obstacles and treasure. */
+.board-controls .arena-generate{flex-basis:100%;max-width:300px;margin:0 auto 5px;border-color:#d6b46b;color:#ffe3a1;background:linear-gradient(#6a5230,#352b20);font-weight:700}
+.board-arena-legend{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;font-size:11px;color:#c7d3e2;margin:10px auto}
+.board-arena-legend span{display:flex;align-items:center;gap:5px}
+.board-arena-legend i{display:inline-block;width:13px;height:13px;border:1px solid #777;border-radius:2px}
+.arena-wall-key{background:#4f5155}.arena-chest-key{background:#b87d36}.arena-spawn-key{background:transparent;border:1px dashed #cba867!important}
+.combat-board .board-cell.arena-wall,.combat-board .board-cell.arena-wall:hover{background:repeating-linear-gradient(0deg,transparent 0 45%,#303238 46% 50%,transparent 51% 100%),linear-gradient(135deg,#6e7074,#3c3e43);box-shadow:inset 0 2px 2px #b5b6b655,inset 0 -3px 2px #27292d;cursor:not-allowed;filter:none}
+.combat-board .board-cell.arena-chest{background:radial-gradient(ellipse,#c6b18a,#9d9b90);cursor:default}
+.arena-chest-icon{width:75%;aspect-ratio:1;pointer-events:none;filter:drop-shadow(0 2px 2px #39271388)}.arena-chest-icon svg{display:block;width:100%;height:100%}
+.arena-spawn{display:grid;place-items:center;width:67%;aspect-ratio:1;border:1px dashed;border-radius:50%;font-size:clamp(8px,2vw,12px);font-weight:700;opacity:.8;pointer-events:none}
+.spawn-hero{border-color:#9a4f15;color:#713b17}.spawn-monster{border-color:#9a2934;color:#7d222b}
