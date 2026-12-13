@@ -94,3 +94,69 @@ button.dice-launch{background:linear-gradient(145deg,#234c85,#142b50);border-col
 /* Dice faces already display their values; hide redundant captions. */
 .die-tag{display:none!important}
 .die-slot{gap:0}
+
+/* Paragon — ornate, low-cost cinematic dice interface. */
+#rollDialog{width:min(94vw,760px);max-width:calc(100vw - 14px);max-height:calc(100dvh - 14px);border:1px solid #9b7947;border-radius:3px;background:radial-gradient(ellipse at 50% 40%,#223a53 0%,#15243b 31%,#0b1321 70%,#080c13 100%);box-shadow:0 28px 90px #000e,0 0 0 3px #0b1019,0 0 0 4px #6e5735;color:#eee4d0}
+#rollDialog::backdrop{background:radial-gradient(ellipse at center,#05081099,#02040bee 85%);backdrop-filter:blur(4px)}
+.roll-shell{padding:23px clamp(15px,4vw,45px) 22px;isolation:isolate}
+.roll-shell:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:repeating-linear-gradient(120deg,transparent 0 4px,#d9b57704 4px 5px),radial-gradient(ellipse at top,#af8c4b12,transparent 45%);opacity:.8}
+.roll-frame{position:absolute;inset:6px;pointer-events:none;border:1px solid #b08c4d44;z-index:-1}
+.roll-frame i{position:absolute;width:30px;height:30px;border:0 solid #ba985a}
+.roll-frame i:after{content:"";position:absolute;width:7px;height:7px;background:#c7a467;transform:rotate(45deg);box-shadow:0 0 8px #d9b57755}
+.roll-frame i:nth-child(1){left:-2px;top:-2px;border-left-width:2px;border-top-width:2px}.roll-frame i:nth-child(1):after{top:2px;left:2px}
+.roll-frame i:nth-child(2){right:-2px;top:-2px;border-right-width:2px;border-top-width:2px}.roll-frame i:nth-child(2):after{top:2px;right:2px}
+.roll-frame i:nth-child(3){left:-2px;bottom:-2px;border-left-width:2px;border-bottom-width:2px}.roll-frame i:nth-child(3):after{bottom:2px;left:2px}
+.roll-frame i:nth-child(4){right:-2px;bottom:-2px;border-right-width:2px;border-bottom-width:2px}.roll-frame i:nth-child(4):after{bottom:2px;right:2px}
+.roll-eyebrow{font-size:9px;letter-spacing:.34em;color:#c6aa74;margin-bottom:1px}
+.roll-crest{display:flex;justify-content:center;align-items:center;gap:8px;color:#bd9957;margin:0 auto -3px;max-width:285px;height:25px}
+.roll-crest svg{width:42px;height:24px;flex:none}
+.roll-crest span{height:1px;flex:1;background:linear-gradient(90deg,transparent,#bb965b)}
+.roll-crest span:last-child{transform:rotate(180deg)}
+#rollTitle{font-size:clamp(27px,4.4vw,43px);line-height:1.12;font-weight:normal;letter-spacing:.025em;color:#f5dfac;text-shadow:0 2px 3px #05070c,0 0 22px #cba96638;margin:3px 28px 6px}
+.roll-sub{color:#adbed1;margin:0 0 15px;font-size:12px;letter-spacing:.07em}
+.roll-close{top:13px;right:13px;padding:0;width:34px;height:34px;display:grid;place-items:center;border-radius:2px;background:#101727;border:1px solid #a0824d88;color:#e7cc96;line-height:1}
+.roll-close:hover{background:#392b1b;border-color:#e6bf70}
+.roll-config{gap:10px 22px;padding:10px 0 0;align-items:center;justify-content:center}
+.roll-attr-label,.roll-config label{color:#bfae8c;font-family:Georgia,serif;font-size:13px;letter-spacing:.035em}
+.roll-attr-buttons{gap:5px}
+.roll-attr-buttons button{min-width:64px;background:linear-gradient(#1c2c40,#0b1422);border:1px solid #8e795750;border-radius:2px;color:#d6dbe2;padding:8px 10px;box-shadow:inset 0 0 0 2px #080d1670}
+.roll-attr-buttons button strong{font-family:Georgia,serif;color:#e6c991;font-size:17px}
+.roll-attr-buttons button[aria-pressed="true"]{background:radial-gradient(ellipse at top,#795b2d,#302619);border-color:#e4c282;box-shadow:inset 0 0 0 2px #1b160e,0 0 12px #cba04e33}
+.roll-attr-hint{color:#91a2b6;font-size:10px}
+.roll-config input:not([type=hidden]){border-radius:2px;border-color:#9a82536e;background:#0a111d;box-shadow:inset 0 1px 4px #0009}
+.roll-stage{min-height:218px;padding:27px 10px 23px;overflow:hidden;isolation:isolate;margin:1px auto 0}
+.roll-orbit{inset:15% 8%;border:0;box-shadow:none;background:radial-gradient(ellipse,#bf965b26,transparent 69%);transform:none;border-radius:50%}
+.roll-sigil{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(100%,440px);height:100%;color:#bc9a5d;opacity:.24;z-index:-1;pointer-events:none}
+.dice-stage{--die-size:clamp(82px,16vw,128px);gap:24px 32px}
+.dice-stage[data-count="3"]{--die-size:clamp(58px,12vw,102px);gap:20px}
+.dice-stage[data-count="4"],.dice-stage[data-count="5"],.dice-stage[data-count="6"],.dice-stage[data-count="7"],.dice-stage[data-count="8"]{--die-size:clamp(40px,10vw,86px);gap:16px 20px}
+.die-slot{position:relative;padding:8px 0 9px;gap:0}
+.die-slot:before{content:"";position:absolute;left:13%;right:13%;bottom:0;height:22%;background:radial-gradient(ellipse,#020408ba,transparent 72%);pointer-events:none;z-index:-1}
+.die-face{background:radial-gradient(ellipse at 28% 14%,#4b83b7 0%,#285889 30%,#153660 70%,#0a1c3b 100%);border:2px solid #d3ad64;box-shadow:inset 0 0 0 2px #1a2940,inset 0 0 0 4px #d6ad6759,inset 0 0 18px #020b22a0;color:#ffdfa0;text-shadow:0 2px 1px #573b18,0 -1px 0 #fff2c6,0 0 8px #e7ba6155}
+.white-die .die-face{background:radial-gradient(ellipse at 24% 12%,#fffdf5,#f0e7d5 32%,#d4c8b2 72%,#a99d89);border-color:#d8b778;color:#81591f;text-shadow:0 1px 0 #fff5d6;box-shadow:inset 0 0 0 2px #ece3d1,inset 0 0 0 4px #a68a4b55,inset 0 0 16px #77634350}
+.roll-reserve{margin:0 auto 10px;max-width:520px}
+#rollPlus{background:linear-gradient(#202e40,#101a28);border:1px solid #a48b58;border-radius:2px;color:#f1dbad;padding:8px 16px;box-shadow:inset 0 0 0 2px #060d1770;font-family:Georgia,serif;font-weight:normal;font-size:14px}
+#rollReserve{color:#acb6c6;font-size:11px}
+.roll-equation{grid-template-columns:repeat(3,minmax(0,1fr));max-width:540px;margin:14px auto 0;border:0;border-top:1px solid #9f84564d;background:transparent}
+.roll-equation>div,.roll-equation>div:last-child{min-height:48px;padding:8px 5px;background:transparent;border-right:1px solid #9f84562e}
+.roll-equation>div:last-child{border-right:0}
+.roll-equation span{font-size:11px;color:#a7b5c7}
+.roll-equation strong{font-size:clamp(13px,2.4vw,19px);font-family:Georgia,serif;color:#e9dfce}
+.roll-result-panel{position:relative;max-width:540px;margin:0 auto 11px;border-top:1px solid #9f84564d;padding:11px 0 0;text-align:center;background:radial-gradient(ellipse at 50% 40%,#c49b4420,transparent 66%)}
+.roll-result-panel:before,.roll-result-panel:after{content:"";position:absolute;top:-3px;width:5px;height:5px;background:#c6a36b;transform:rotate(45deg)}
+.roll-result-panel:before{left:0}.roll-result-panel:after{right:0}
+.roll-total{display:grid;gap:2px;justify-items:center}
+.roll-total span{font-family:Georgia,serif;font-size:12px;color:#d1bc91;letter-spacing:.11em;text-transform:uppercase}
+.roll-total strong{font:normal clamp(45px,8vw,65px)/1 Georgia,serif;color:#ffe0a0;text-shadow:0 2px 2px #000b,0 0 22px #e5b34e45;font-variant-numeric:lining-nums}
+.roll-outcome{font-family:Georgia,serif;min-height:18px;margin:5px 0 7px;color:#acb9ca;font-size:13px;font-weight:normal;letter-spacing:.035em}
+.roll-result-panel:has(.is-success){background:radial-gradient(ellipse at center,#b49a4540,transparent 70%)}
+.roll-result-panel:has(.is-failure){background:radial-gradient(ellipse at center,#9c363d35,transparent 70%)}
+.roll-outcome.is-success{color:#ffe0a0;font-size:17px;letter-spacing:.12em}
+.roll-outcome.is-failure{color:#ffb6ae;font-size:17px;letter-spacing:.12em}
+.roll-actions{gap:9px}
+.roll-actions button{border-radius:2px;background:linear-gradient(#1a283a,#0c1624);border-color:#8a7657;color:#d8d7d5;font-family:Georgia,serif;font-size:15px;padding:10px 17px;box-shadow:inset 0 0 0 2px #05091170}
+.roll-actions .roll-primary{background:linear-gradient(115deg,#3e2c16,#836030 48%,#4a341c);border:1px solid #e1b96e;color:#fff0ca;font-weight:normal;box-shadow:inset 0 0 0 2px #3f2d1c,0 2px 9px #0007;padding:11px 24px}
+.roll-actions button:not(:disabled):hover,#rollPlus:not(:disabled):hover{filter:brightness(1.15);border-color:#ffe0a0}
+.roll-foot{font-size:10px;color:#8797ab;margin:12px 0 0}
+@media(max-width:500px){#rollDialog{width:calc(100vw - 14px)}.roll-shell{padding:19px 12px 16px}.roll-frame{inset:5px}.roll-close{top:9px;right:9px;width:30px;height:30px}.roll-eyebrow{font-size:8px;letter-spacing:.24em}.roll-crest{height:19px}.roll-crest svg{height:18px}.roll-sub{margin-bottom:8px}.roll-config{gap:8px;padding-top:5px}.roll-attr-buttons{width:min(100%,340px);gap:4px}.roll-attr-buttons button{min-width:0;padding:7px 4px;font-size:11px;gap:4px}.roll-attr-buttons button strong{font-size:14px}.roll-attr-hint{font-size:9px}.roll-stage{min-height:156px;padding:20px 4px 14px}.dice-stage{--die-size:clamp(65px,18vw,91px);gap:15px}.dice-stage[data-count="3"]{--die-size:clamp(48px,14vw,72px);gap:11px}.dice-stage[data-count="4"],.dice-stage[data-count="5"],.dice-stage[data-count="6"],.dice-stage[data-count="7"],.dice-stage[data-count="8"]{--die-size:clamp(36px,11.4vw,56px);gap:13px 7px}.die-slot{padding:5px 0}.roll-reserve{margin-bottom:5px}#rollPlus{font-size:12px;padding:7px 10px}.roll-equation{margin-top:9px}.roll-equation>div,.roll-equation>div:last-child{min-height:39px;padding:6px 2px}.roll-equation span{font-size:10px}.roll-result-panel{padding-top:8px;margin-bottom:8px}.roll-total strong{font-size:48px}.roll-outcome{font-size:11px}.roll-actions .roll-primary{padding:10px 16px;font-size:14px}.roll-actions button{padding:9px 14px;font-size:14px;min-width:95px}.roll-foot{font-size:9px;margin-top:9px}}
+@media(max-height:720px) and (min-width:501px){.roll-shell{padding-top:16px;padding-bottom:14px}.roll-stage{min-height:175px;padding-top:20px;padding-bottom:15px}.roll-sub{margin-bottom:8px}.roll-equation{margin-top:8px}.roll-total strong{font-size:49px}}
