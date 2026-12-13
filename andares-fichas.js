@@ -104,16 +104,69 @@ function openDamagePlacement(index,initial,resume=null){
  b.append(nav,status,instructions,tools,g,legend('damage',true),apply,feedback,make('p','Cada confirmação aplica uma ocorrência do molde. Teste de acerto, Mana, alcance, recarga, turnos e efeitos especiais continuam sob controle da mesa.','dialog-note'));draw()
 }
 
+
+/* Master attacks use the same 9x9 rotation, placement and confirmation flow. */
+function masterAttacker(token,instance){return boardRows.find(t=>t.kind==='monster'&&t.token===token&&t.monster_instance===instance&&t.hp>0&&monsterById(t.monster_id))}
+function liveHeroTargets(){return boardRows.filter(t=>t.kind==='hero'&&t.hp>0&&t.character_id&&Number.isFinite(t.hero_revision)&&gridValid(t.hero_life)&&gridValid(t.hero_max)&&gridValid(t.hero_shield))}
+function masterAttackImpact(pattern,t,anchor,rotation){
+ let life=0,shield=0;for(const [i,v] of attackPlacement(pattern,anchor,rotation)){if(!t.hero_max[i])continue;const absorbed=Math.min(t.hero_shield[i],v);shield+=absorbed;life+=Math.min(t.hero_life[i],v-absorbed)}return {life,shield}
+}
+async function openMonsterTargets(token,instance){
+ if(onlineCtx?.role!=='mestre')return;
+ rememberRoomDialog('monsterTargets',{token,instance});
+ const b=open('Dar dano · '+token),status=make('p','Carregando heróis vivos…','sub'),list=make('div',undefined,'attack-target-list');
+ b.append(btn('← Voltar à ficha',()=>{const a=masterAttacker(token,instance);if(a)monsterDetail(monsterById(a.monster_id),a.token);else $('dialog').close()}),status,list);
+ try{await refreshAttackBoard();if(!list.isConnected)return;const a=masterAttacker(token,instance);if(!a){status.textContent='Este monstro foi derrotado ou removido.';return}const m=monsterById(a.monster_id);$('dialogTitle').textContent=m.attack.name+' · '+a.token;
+ const targets=liveHeroTargets();status.textContent=targets.length?'Selecione um herói vivo no combate.':'Nenhum herói vivo disponível.';
+ for(const t of targets){const c=btn('',()=>openMonsterPlacement(a,t),'attack-target-card'),h=pack.heroes.find(h=>h.id===t.class_id),info=make('span');info.append(make('strong',t.token+' · '+t.name),make('span',t.hp+' / '+t.hp_max+' PV · Guarda '+t.hero_guard,'sub'));if(h)c.append(onlinePortrait(h));c.append(info);list.append(c)}
+ }catch(e){if(list.isConnected)status.textContent=window.EdenRooms.message(e)}
+}
+function openMonsterPlacement(attacker,initial,resume=null){
+ const m=monsterById(attacker.monster_id);if(!m)return;
+ const pattern=m.attack.cells;let t=initial,anchor=clamp(resume?.anchor??40,0,80),rotation=clamp(resume?.rotation??0,0,3),locked=!!resume?.locked&&resume?.revision===initial.hero_revision,sending=false,invalid=false;
+ const b=open(m.attack.name+' · '+t.name),nav=make('div',undefined,'controls');nav.append(btn('← Escolher outro alvo',()=>openMonsterTargets(attacker.token,attacker.monster_instance)));
+ const status=make('p','','skill-summary'),tools=make('div',undefined,'controls'),g=make('div',undefined,'modal-grid attack-target-grid'),feedback=make('p','','dialog-note');
+ const rotate=btn('Girar 90°',()=>{rotation=(rotation+1)%4;draw()}),unlock=btn('Soltar molde',()=>{locked=false;draw()});tools.append(rotate,unlock);
+ const apply=btn('Confirmar dano',async()=>{
+  const impact=masterAttackImpact(pattern,t,anchor,rotation);if(sending||boardBusy||invalid||!locked||t.hp<=0||!(impact.life+impact.shield))return;
+  sending=true;draw();feedback.textContent='';
+  try{const before=t.hp,shieldBefore=sum(t.hero_shield);
+   const ok=await boardAction('andares_monster_attack',{p_attacker:attacker.token,p_instance:attacker.monster_instance,p_target:t.token,p_character:t.character_id,p_revision:t.hero_revision,p_anchor:anchor,p_rotation:rotation});
+   if(!g.isConnected||!$('dialog').open)return;
+   if(ok){const latest=boardRows.find(r=>r.token===t.token&&r.character_id===t.character_id);
+    if(latest&&gridValid(latest.hero_life)&&gridValid(latest.hero_shield)){t=latest;const absorbed=shieldBefore-sum(t.hero_shield);feedback.textContent='Dano aplicado: '+(before-t.hp)+' PV.'+(absorbed?' '+absorbed+' de proteção consumida.':'')+(t.hp===0?' Herói derrotado.':'')}
+    else{invalid=true;feedback.textContent='Ataque aplicado. O alvo não está mais disponível.'}
+   }else{const error=$('boardStatus').textContent||'Não foi possível aplicar o dano.';try{await refreshAttackBoard()}catch{}const latest=boardRows.find(r=>r.token===t.token&&r.character_id===t.character_id);if(latest&&gridValid(latest.hero_life)&&gridValid(latest.hero_max)&&gridValid(latest.hero_shield))t=latest;else invalid=true;feedback.textContent=error}
+   locked=false;if(!masterAttacker(attacker.token,attacker.monster_instance))invalid=true;
+  }finally{sending=false;if(g.isConnected)draw()}
+ },'primary damage-launch');
+ const cells=[];for(let i=0;i<81;i++){const c=btn('',()=>{if(sending||invalid||t.hp<=0)return;anchor=i;locked=!locked;draw()},'cell');c.onpointerenter=e=>{if(e.pointerType==='mouse'&&!locked&&!sending&&!invalid&&t.hp>0){anchor=i;draw()}};c.setAttribute('aria-label','Posicionar molde na casa '+(i+1));g.append(c);cells.push(c)}
+ function draw(){
+  rememberRoomDialog('monsterPlacement',{token:attacker.token,instance:attacker.monster_instance,target:t.token,character:t.character_id,anchor,rotation,locked:locked&&!sending,revision:t.hero_revision});
+  const hit=attackPlacement(pattern,anchor,rotation),impact=masterAttackImpact(pattern,t,anchor,rotation);
+  status.textContent=t.name+' · '+t.hp+' / '+t.hp_max+' PV · Guarda '+t.hero_guard+' · Proteção '+sum(t.hero_shield);
+  for(let i=0;i<81;i++){const c=cells[i];renderCell(c,t.hero_life[i],t.hero_max[i],t.hero_shield[i]);c.classList.toggle('attack-preview',hit.has(i));if(hit.has(i))c.append(make('span','−'+hit.get(i),'attack-impact'));c.classList.toggle('attack-anchor',locked&&i===anchor);c.disabled=sending||invalid||t.hp<=0}
+  apply.disabled=sending||boardBusy||invalid||!locked||t.hp<=0||!(impact.life+impact.shield);apply.textContent=sending?'Aplicando…':'Confirmar dano'+(impact.life+impact.shield?' · '+impact.life+' PV'+(impact.shield?' / '+impact.shield+' proteção':''):'');
+  rotate.disabled=sending||invalid||t.hp<=0;unlock.disabled=rotate.disabled||!locked;
+ }
+ b.append(nav,status,make('p','Posicione o molde. Clique ou toque para fixar; toque novamente para soltar.','dialog-note'),tools,g,legend('damage',true),apply,feedback,make('p','A proteção absorve o dano primeiro, casa por casa. Testes, alcance, Mana, turnos e efeitos especiais continuam sob controle da mesa.','dialog-note'));draw()
+}
+
 /* Independent local dice test. CSS 3D; no external runtime. */
 let rollSession=null;
+const isMasterRoll=()=>rollSession?.master===true;
+const extraDieName=()=>isMasterRoll()?'Dado Preto':'Dado Branco';
+const extraDieLabel=()=>isMasterRoll()?'PRETO':'BRANCO';
+function rollActorStats(){if(isMasterRoll()){const t=rollSession.actor&&boardRows.find(t=>t.token===rollSession.actor.token&&t.monster_instance===rollSession.actor.instance&&t.hp>0);return t?monsterById(t.monster_id)||{}:{}}return state||{}}
+function rollActorValid(r){return r.master?onlineCtx?.role==='mestre':r.heroId===hero?.id}
 const faceRot={1:[0,0],2:[-90,0],3:[0,-90],4:[0,90],5:[90,0],6:[0,180]};
 function fairD6(){const bytes=new Uint8Array(1);do{crypto.getRandomValues(bytes)}while(bytes[0]>=252);return 1+bytes[0]%6}
 function diceFaceTransform(n){return {1:'translateZ(var(--depth))',2:'rotateX(90deg) translateZ(var(--depth))',3:'rotateY(90deg) translateZ(var(--depth))',4:'rotateY(-90deg) translateZ(var(--depth))',5:'rotateX(-90deg) translateZ(var(--depth))',6:'rotateY(180deg) translateZ(var(--depth))'}[n]}
 function dicePose(n){const [x,y]=faceRot[n];return 'rotateX('+x+'deg) rotateY('+y+'deg)'}
-function createRollDie(white){const slot=make('div',undefined,'die-slot'+(white?' white-die':''));const view=make('div',undefined,'die-view'),cube=make('div',undefined,'die-cube');for(let n=1;n<=6;n++){const face=make('div',String(n),'die-face');face.style.transform=diceFaceTransform(n);cube.append(face)}view.append(cube);const tag=make('div',white?'BRANCO · —':'D6','die-tag');if(white)cube.children[0].textContent='?';slot.append(view,tag);slot.setAttribute('aria-label',white?'Dado Branco não rolado':'Dado azul não rolado');cube.style.transform=dicePose(1);const d={slot,cube,tag,white,value:null};if(white){slot.setAttribute('role','button');slot.tabIndex=0;slot.title='Toque para remover este Dado Branco';slot.setAttribute('aria-label','Remover Dado Branco');slot.onclick=()=>removeWhite(d);slot.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();removeWhite(d)}}}return d}
+function createRollDie(white){const slot=make('div',undefined,'die-slot'+(white?(isMasterRoll()?' black-die':' white-die'):''));const view=make('div',undefined,'die-view'),cube=make('div',undefined,'die-cube');for(let n=1;n<=6;n++){const face=make('div',String(n),'die-face');face.style.transform=diceFaceTransform(n);cube.append(face)}view.append(cube);const tag=make('div',white?extraDieLabel()+' · —':'D6','die-tag');if(white)cube.children[0].textContent='?';slot.append(view,tag);slot.setAttribute('aria-label',white?extraDieName()+' não rolado':'Dado azul não rolado');cube.style.transform=dicePose(1);const d={slot,cube,tag,white,value:null};if(white){slot.setAttribute('role','button');slot.tabIndex=0;slot.title='Toque para remover este '+extraDieName();slot.setAttribute('aria-label','Remover '+extraDieName());slot.onclick=()=>removeWhite(d);slot.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();removeWhite(d)}}}return d}
 function syncRollDice(){const r=rollSession;if(!r)return;const stage=$('rollDiceStage'),count=2+r.pending;while(r.dice.length<count){const d=createRollDie(r.dice.length>=2);r.dice.push(d);stage.append(d.slot)}while(r.dice.length>count)r.dice.pop().slot.remove();stage.dataset.count=String(count)}
-async function animateRollDie(d,n,index){d.cube.children[0].textContent='1';d.value=n;d.tag.textContent=d.white?'BRANCO':'D6';const [x,y]=faceRot[n];const final=dicePose(n),fast=window.matchMedia('(prefers-reduced-motion: reduce)').matches;d.cube.style.transform=final;let animation;if(!fast&&d.cube.animate){animation=d.cube.animate([{transform:'rotateX(0deg) rotateY(0deg) translateY(0px)',offset:0},{transform:'rotateX(380deg) rotateY(270deg) translateY(-15px)',offset:.38},{transform:'rotateX(685deg) rotateY(560deg) translateY(5px)',offset:.72},{transform:'rotateX('+(720+x)+'deg) rotateY('+(720+y)+'deg) translateY(0px)',offset:1}],{duration:1350+index*85,easing:'cubic-bezier(.2,.7,.24,1)',fill:'none'});try{await animation.finished}catch{}}d.tag.textContent=(d.white?'BRANCO':'D6')+' · '+n;d.slot.setAttribute('aria-label',(d.white?'Remover Dado Branco':'Dado azul')+': '+n)}
-function rollValues(r){const base=r.base?sum(r.base):0,white=sum(r.whites.filter(Number.isInteger)),attr=$('rollAttr').value,bonus=attr?state[attr]:0,total=base+white+bonus,raw=$('rollGuard').value,guard=raw===''?null:clamp(raw,1,999);return {base,white,bonus,total,guard}}
+async function animateRollDie(d,n,index){d.cube.children[0].textContent='1';d.value=n;d.tag.textContent=d.white?extraDieLabel():'D6';const [x,y]=faceRot[n];const final=dicePose(n),fast=window.matchMedia('(prefers-reduced-motion: reduce)').matches;d.cube.style.transform=final;let animation;if(!fast&&d.cube.animate){animation=d.cube.animate([{transform:'rotateX(0deg) rotateY(0deg) translateY(0px)',offset:0},{transform:'rotateX(380deg) rotateY(270deg) translateY(-15px)',offset:.38},{transform:'rotateX(685deg) rotateY(560deg) translateY(5px)',offset:.72},{transform:'rotateX('+(720+x)+'deg) rotateY('+(720+y)+'deg) translateY(0px)',offset:1}],{duration:1350+index*85,easing:'cubic-bezier(.2,.7,.24,1)',fill:'none'});try{await animation.finished}catch{}}d.tag.textContent=(d.white?extraDieLabel():'D6')+' · '+n;d.slot.setAttribute('aria-label',(d.white?'Remover '+extraDieName():'Dado azul')+': '+n)}
+function rollValues(r){const base=r.base?sum(r.base):0,white=sum(r.whites.filter(Number.isInteger)),attr=$('rollAttr').value,bonus=attr?Number(rollActorStats()[attr]||0):0,total=base+white+bonus,raw=$('rollGuard').value,guard=raw===''?null:clamp(raw,1,999);return {base,white,bonus,total,guard}}
 
 function refreshRoll(){const r=rollSession;if(!r)return;const v=rollValues(r),ready=!!r.base&&!r.busy,unrolled=r.pending-r.whites.filter(Number.isInteger).length;
 $('rollReserve').textContent=(2+r.pending)+'/8 dados';
@@ -121,18 +174,30 @@ $('rollPlus').disabled=r.busy||r.pending>=6;
 for(const d of r.dice)if(d.white){d.slot.setAttribute('aria-disabled',String(r.busy));d.slot.tabIndex=r.busy?-1:0}
 $('rollStart').hidden=!!r.base;$('rollStart').disabled=r.busy;
 $('rollAgain').hidden=!ready;$('rollAgain').disabled=!ready;
-$('rollGuard').disabled=r.busy;$('rollCancel').textContent='Fechar';$('rollClose').disabled=r.busy;$('rollCancel').disabled=r.busy;
-for(const button of $('rollAttrButtons').querySelectorAll('button')){const k=button.dataset.attr;button.setAttribute('aria-pressed',String($('rollAttr').value===k));button.querySelector('strong').textContent=displayAttr(state[k]);button.disabled=r.busy}
+$('rollGuard').disabled=r.busy;const actorSelect=$('rollDialog').querySelector('.master-roll-actor select');if(actorSelect)actorSelect.disabled=r.busy;$('rollCancel').textContent='Fechar';$('rollClose').disabled=r.busy;$('rollCancel').disabled=r.busy;
+for(const button of $('rollAttrButtons').querySelectorAll('button')){const k=button.dataset.attr;button.setAttribute('aria-pressed',String($('rollAttr').value===k));button.querySelector('strong').textContent=displayAttr(Number(rollActorStats()[k]||0));button.disabled=r.busy}
 $('rollBase').textContent=ready?r.base.join(' + ')+' = '+v.base:'—';$('rollWhite').textContent=ready?(r.whites.some(Number.isInteger)?r.whites.filter(Number.isInteger).join(' + ')+' = '+v.white:'0')+(unrolled?' · '+unrolled+' a rolar':''):'—';$('rollBonus').textContent=displayAttr(v.bonus);$('rollTotal').textContent=ready?String(v.total):'—';
-const outcome=$('rollOutcome');outcome.className='roll-outcome';if(r.busy)outcome.textContent='Os dados estão rolando…';else if(!ready)outcome.textContent='Adicione Dados Brancos, se quiser, e role os dados.';else if(unrolled)outcome.textContent='Dados novos aguardando rolagem · total anterior';else if(v.guard===null)outcome.textContent='Resultado da rolagem';else{const success=v.total>=v.guard;outcome.classList.add(success?'is-success':'is-failure');outcome.textContent=(success?'SUCESSO':'FALHA')+' · Guarda '+v.guard}}
-function newRollSession(){return {heroId:hero.id,pending:0,base:null,whites:[],dice:[],busy:false}}
-function openDiceRoll(title='Teste manual',attr=''){if(!hero||$('rollDialog').open)return;rollSession=newRollSession();$('rollTitle').textContent=title;$('rollHero').textContent=hero.name+' · Nv. '+state.level;$('rollAttr').value=attr;$('rollGuard').value='';$('rollDiceStage').replaceChildren();syncRollDice();refreshRoll();$('rollDialog').showModal()}
-async function initialRoll(){const r=rollSession;if(!r||r.busy||r.base||r.heroId!==hero.id)return;r.busy=true;r.base=[fairD6(),fairD6()];r.whites=Array.from({length:r.pending},fairD6);refreshRoll();await Promise.all(r.dice.map((d,i)=>animateRollDie(d,i<2?r.base[i]:r.whites[i-2],i)));if(rollSession!==r)return;r.busy=false;refreshRoll()}
-function addWhite(){const r=rollSession;if(!r||r.busy||r.heroId!==hero.id||r.pending>=6)return;r.pending++;if(r.base)r.whites.push(null);syncRollDice();refreshRoll()}
+const outcome=$('rollOutcome');outcome.className='roll-outcome';if(r.busy)outcome.textContent='Os dados estão rolando…';else if(!ready)outcome.textContent='Adicione '+(r.master?'Dados Pretos':'Dados Brancos')+', se quiser, e role os dados.';else if(unrolled)outcome.textContent='Dados novos aguardando rolagem · total anterior';else if(v.guard===null)outcome.textContent='Resultado da rolagem';else{const success=v.total>=v.guard;outcome.classList.add(success?'is-success':'is-failure');outcome.textContent=(success?'SUCESSO':'FALHA')+' · Guarda '+v.guard}}
+function newRollSession(actor=null){return {heroId:hero?.id||null,master:onlineCtx?.role==='mestre',actor,pending:0,base:null,whites:[],dice:[],busy:false}}
+function openDiceRoll(title='Teste manual',attr='',actor=null){
+ const master=onlineCtx?.role==='mestre';if((!master&&!hero)||$('rollDialog').open)return;
+ rollSession=newRollSession(actor);$('rollTitle').textContent=title;$('rollHero').textContent=master?'Mestre · Teste de dados':hero.name+' · Nv. '+state.level;
+ $('rollDialog').classList.toggle('master-roll',master);$('rollPlus').textContent='+ '+extraDieName();$('rollWhite').previousElementSibling.textContent=master?'Dados pretos':'Dados brancos';$('rollDialog').querySelector('.roll-foot').textContent='Toque em um '+extraDieName()+' para removê-lo. Novos dados só rolam ao apertar Rolar.';
+ const config=$('rollDialog').querySelector('.roll-config');config.querySelector('.master-roll-actor')?.remove();
+ if(master){const select=make('select');select.setAttribute('aria-label','Monstro para teste de atributo');const none=make('option','Teste livre (sem atributo do monstro)');none.value='';select.append(none);
+  for(const t of boardRows.filter(t=>t.kind==='monster'&&t.hp>0&&t.monster_instance&&monsterById(t.monster_id))){const o=make('option',t.token+' · '+t.name);o.value=t.monster_instance;select.append(o)}
+  select.value=actor?.instance||'';if(!select.value)rollSession.actor=null;
+  select.onchange=()=>{const t=boardRows.find(t=>t.kind==='monster'&&t.monster_instance===select.value&&t.hp>0);rollSession.actor=t?{token:t.token,instance:t.monster_instance}:null;refreshRoll()};
+  const field=label('Monstro',select);field.className='master-roll-actor';config.prepend(field)
+ }
+ $('rollAttr').value=attr;$('rollGuard').value='';$('rollDiceStage').replaceChildren();syncRollDice();refreshRoll();$('rollDialog').showModal()
+}
+async function initialRoll(){const r=rollSession;if(!r||r.busy||r.base||!rollActorValid(r))return;r.busy=true;r.base=[fairD6(),fairD6()];r.whites=Array.from({length:r.pending},fairD6);refreshRoll();await Promise.all(r.dice.map((d,i)=>animateRollDie(d,i<2?r.base[i]:r.whites[i-2],i)));if(rollSession!==r)return;r.busy=false;refreshRoll()}
+function addWhite(){const r=rollSession;if(!r||r.busy||!rollActorValid(r)||r.pending>=6)return;r.pending++;if(r.base)r.whites.push(null);syncRollDice();refreshRoll()}
 function removeWhite(d){const r=rollSession;if(!r||r.busy||!d.white)return;const i=r.dice.indexOf(d);if(i<2)return;d.slot.remove();r.dice.splice(i,1);if(r.base)r.whites.splice(i-2,1);r.pending--;syncRollDice();refreshRoll()}
-async function rollAgain(){const r=rollSession;if(!r||!r.base||r.busy||r.heroId!==hero.id)return;r.base=null;r.whites=[];await initialRoll()}
+async function rollAgain(){const r=rollSession;if(!r||!r.base||r.busy||!rollActorValid(r))return;r.base=null;r.whites=[];await initialRoll()}
 function closeRoll(){if(rollSession?.busy)return;$('rollDialog').close()}
-$('rollDice').onclick=()=>openDiceRoll();$('rollStart').onclick=initialRoll;$('rollPlus').onclick=addWhite;$('rollAgain').onclick=rollAgain;$('rollClose').onclick=closeRoll;$('rollCancel').onclick=closeRoll;
+$('rollDice').onclick=()=>openDiceRoll();if($('masterRollDice'))$('masterRollDice').onclick=()=>{const t=boardRows.find(t=>t.token===boardSelected&&t.kind==='monster'&&t.hp>0&&t.monster_instance);openDiceRoll('Teste do mestre','',t?{token:t.token,instance:t.monster_instance}:null)};$('rollStart').onclick=initialRoll;$('rollPlus').onclick=addWhite;$('rollAgain').onclick=rollAgain;$('rollClose').onclick=closeRoll;$('rollCancel').onclick=closeRoll;
 for(const button of $('rollAttrButtons').querySelectorAll('button'))button.onclick=()=>{if(rollSession?.busy)return;const k=button.dataset.attr;$('rollAttr').value=$('rollAttr').value===k?'':k;refreshRoll()};
 $('rollGuard').oninput=refreshRoll;$('rollDialog').addEventListener('cancel',e=>{if(rollSession?.busy)e.preventDefault()});$('rollDialog').addEventListener('close',()=>{rollSession=null;$('rollDiceStage').replaceChildren()});
 
@@ -192,7 +257,7 @@ function monsterDetail(m,token=null){
  rememberRoomDialog('monster',{id:m.id,token,instance:active?.monster_instance||null});const b=open((token?token+' · ':'')+m.name);const head=make('div',undefined,'monster-detail-head'),info=make('div');info.append(make('h3',m.name),make('p','Nv. '+m.level+' · '+m.type+' / '+m.category+' · '+m.damageType,'sub'),monsterStats(m),make('p',m.description));head.append(monsterPortrait(m),info);b.append(head);
  const attrs=make('div',undefined,'monster-attrs');for(const k of ['cor','agi','ins','esp']){const cell=make('span');cell.append(make('small',k.toUpperCase()),make('strong',displayAttr(m[k])));attrs.append(cell)}b.append(attrs);
  const grids=make('div',undefined,'monster-detail-grids');const life=make('section'),attack=make('section');
- life.append(make('h3','Grid de vida · '+(active&&Number.isFinite(active.hp)?active.hp+' / ':'')+m.hp+' PV'),active&&onlineCtx?.role==='mestre'?monsterLifeEditor(m,active):monsterGrid(m.life,'heal'));attack.append(make('h3',m.attack.name+' · '+m.attack.damage+' dano'),monsterGrid(m.attack.cells,'damage'));grids.append(life,attack);b.append(grids);
+ life.append(make('h3','Grid de vida · '+(active&&Number.isFinite(active.hp)?active.hp+' / ':'')+m.hp+' PV'),active&&onlineCtx?.role==='mestre'?monsterLifeEditor(m,active):monsterGrid(m.life,'heal'));attack.append(make('h3',m.attack.name+' · '+m.attack.damage+' dano'),monsterGrid(m.attack.cells,'damage'));if(active&&onlineCtx?.role==='mestre'){const actions=make('div',undefined,'damage-skill-actions monster-attack-actions');const roll=btn('Rolar '+m.attack.attr,()=>openDiceRoll(m.attack.name,m.attack.attr.toLowerCase(),{token:active.token,instance:active.monster_instance}),'dice-launch');const hit=btn('Dar dano',()=>openMonsterTargets(active.token,active.monster_instance),'damage-launch');roll.disabled=hit.disabled=!(active.hp>0&&active.monster_instance);actions.append(roll,hit);attack.append(actions)}grids.append(life,attack);b.append(grids);
  b.append(make('p',m.attack.attr+' · '+(m.attack.range===1?'Corpo a corpo':'Até '+m.attack.range+' espaços')+' · '+m.attack.mana+' Mana · Sem recarga','monster-meta'),make('p','Tipo: '+m.attack.type),make('p','Efeito: '+m.attack.effect),make('p','Traço: '+m.trait),make('p','Iniciativa: 2D6 + AGI ('+displayAttr(m.agi)+') · 1 ação principal e 1 movimento · '+m.dice+' Dados Pretos · '+m.reward+' Almas','sub'));
  if(onlineCtx?.role==='mestre'&&!token){const add=btn('+ Colocar no combate',async()=>{if(await addCatalogMonster(m.id))$('dialog').close()},'primary');add.disabled=boardBusy||boardRows.filter(t=>t.kind==='monster').length>=4;b.append(add)}
 }
@@ -221,11 +286,25 @@ function drawBoardRoster(){
 let boardRows=[],boardSelected=null,boardBusy=false,boardPolling=false,boardTimer=null,boardSignature='',boardTab='main',boardCells=[],boardDragging=null;
 let boardArena=null,boardEpoch=0,boardLegacy=false;
 function boardBlocked(pos){return !!boardArena&&(boardArena.chest===pos||boardArena.walls.includes(pos))}
-function boardApply(data){const rows=Array.isArray(data)?data:data?.tokens;if(!Array.isArray(rows))throw Error('Tabuleiro inválido');const arena=Array.isArray(data)?boardArena:data.arena;if(arena&&(!Array.isArray(arena.walls)||!Array.isArray(arena.heroes)||!Array.isArray(arena.monsters)||!Number.isInteger(arena.chest)))throw Error('Arena inválida');if(arena?.revision!==boardArena?.revision)boardSelected=null;boardRows=rows;boardArena=arena||null;boardSignature=JSON.stringify({tokens:boardRows,arena:boardArena});}
+
+function adoptOwnState(record,remote,message='Ficha atualizada pelo combate.'){
+ if(!onlineRecord||onlineRecord!==record||!hero||!remote?.state||!Number.isFinite(remote.revision)||remote.revision<=record.revision)return false;
+ record.revision=remote.revision;record.state=remote.state;state=normalize(hero,remote.state);render();
+ if($('dialog').open&&roomDialog?.kind==='life'){const scroll=$('dialog').scrollTop;lifeModal();$('dialog').scrollTop=scroll}
+ else if($('dialog').open&&roomDialog?.kind==='number'&&roomDialog.field==='hp')editNumber('hp');
+ $('status').textContent=message;return true
+}
+function syncOwnBoardState(){
+ if(onlineCtx?.role!=='jogador'||!onlineRecord||onlineSaving||onlinePending)return;
+ const t=boardRows.find(t=>t.mine&&t.character_id===onlineRecord.id);
+ if(t?.own_state)adoptOwnState(onlineRecord,{revision:t.hero_revision,state:t.own_state})
+}
+
+function boardApply(data){const rows=Array.isArray(data)?data:data?.tokens;if(!Array.isArray(rows))throw Error('Tabuleiro inválido');const arena=Array.isArray(data)?boardArena:data.arena;if(arena&&(!Array.isArray(arena.walls)||!Array.isArray(arena.heroes)||!Array.isArray(arena.monsters)||!Number.isInteger(arena.chest)))throw Error('Arena inválida');if(arena?.revision!==boardArena?.revision)boardSelected=null;boardRows=rows;boardArena=arena||null;boardSignature=JSON.stringify({tokens:boardRows,arena:boardArena});syncOwnBoardState();}
 function boardMessage(t){$('boardStatus').textContent=t||'';if($('monsterStatus'))$('monsterStatus').textContent=t||''}
 function boardCanMove(t){return onlineCtx.role==='mestre'||(t.kind==='hero'&&t.mine===true&&t.character_id===onlineRecord?.id)}
 function boardShow(tab){if(!onlineCtx)return;if(tab==='combat'&&onlineCtx.role==='jogador'&&!onlineRecord)return;boardTab=tab;const master=onlineCtx.role==='mestre';$('boardPanel').hidden=tab!=='combat';$('onlineMaster').hidden=!master||tab==='combat';$('app').hidden=master||!onlineRecord||tab==='combat';$('boardMainTab').setAttribute('aria-pressed',String(tab==='main'));$('boardCombatTab').setAttribute('aria-pressed',String(tab==='combat'));if(tab==='combat'){boardDraw();boardRefresh(true)}else if(master)drawMonsterCatalog()}
-function boardInit(){if(boardCells.length){$('boardTabs').hidden=false;if(!boardTimer)boardTimer=setInterval(()=>{if(!document.hidden)boardRefresh()},1200);return}$('boardTabs').hidden=false;if(onlineCtx.role==='mestre'){$('monsterSearch').oninput=drawMonsterCatalog;$('monsterLevel').onchange=drawMonsterCatalog;} $('boardMainTab').textContent=onlineCtx.role==='mestre'?'Monstros':'Ficha';$('boardMainTab').onclick=()=>boardShow('main');$('boardCombatTab').onclick=()=>boardShow('combat');$('boardControls').hidden=onlineCtx.role!=='mestre';$('boardHint').textContent=onlineCtx.role==='mestre'?'Selecione um token e depois uma casa livre, ou arraste com o mouse.':'Toque no seu herói e depois em uma casa livre. Você só pode mover seu próprio token.';for(let i=0;i<81;i++){const cell=btn('',()=>boardClick(i),'board-cell');cell.dataset.pos=String(i);cell.setAttribute('aria-label','Linha '+(Math.floor(i/9)+1)+', coluna '+(i%9+1));cell.ondragover=e=>{if(boardDragging&&!boardBlocked(i)&&!boardRows.some(t=>t.pos===i))e.preventDefault()};cell.ondrop=e=>{e.preventDefault();if(boardDragging){const id=boardDragging;boardDragging=null;boardMove(id,i)}};$('combatBoard').append(cell);boardCells.push(cell)}boardDraw();boardTimer=setInterval(()=>{if(!document.hidden)boardRefresh()},1200);boardRefresh(true)}
+function boardInit(){if(boardCells.length){$('boardTabs').hidden=false;if(!boardTimer)boardTimer=setInterval(()=>{if(!document.hidden)boardRefresh()},1200);return}$('boardTabs').hidden=false;if(onlineCtx.role==='mestre'){$('monsterSearch').oninput=drawMonsterCatalog;$('monsterLevel').onchange=drawMonsterCatalog;} $('boardMainTab').textContent=onlineCtx.role==='mestre'?'Monstros':'Ficha';$('boardMainTab').onclick=()=>boardShow('main');$('boardCombatTab').onclick=()=>boardShow('combat');$('boardControls').hidden=onlineCtx.role!=='mestre';if($('masterRollDice'))$('masterRollDice').hidden=onlineCtx.role!=='mestre';$('boardHint').textContent=onlineCtx.role==='mestre'?'Selecione um token e depois uma casa livre, ou arraste com o mouse.':'Toque no seu herói e depois em uma casa livre. Você só pode mover seu próprio token.';for(let i=0;i<81;i++){const cell=btn('',()=>boardClick(i),'board-cell');cell.dataset.pos=String(i);cell.setAttribute('aria-label','Linha '+(Math.floor(i/9)+1)+', coluna '+(i%9+1));cell.ondragover=e=>{if(boardDragging&&!boardBlocked(i)&&!boardRows.some(t=>t.pos===i))e.preventDefault()};cell.ondrop=e=>{e.preventDefault();if(boardDragging){const id=boardDragging;boardDragging=null;boardMove(id,i)}};$('combatBoard').append(cell);boardCells.push(cell)}boardDraw();boardTimer=setInterval(()=>{if(!document.hidden)boardRefresh()},1200);boardRefresh(true)}
 function boardDraw(){if(!boardCells.length)return;const byPos=new Map(boardRows.map(t=>[t.pos,t]));if(boardSelected&&!boardRows.some(t=>t.token===boardSelected&&boardCanMove(t)))boardSelected=null;for(let i=0;i<81;i++){const cell=boardCells[i],t=byPos.get(i),wall=!!boardArena?.walls.includes(i),chest=boardArena?.chest===i;cell.replaceChildren();cell.classList.toggle('arena-wall',wall);cell.classList.toggle('arena-chest',chest);cell.classList.toggle('board-destination',!t&&!wall&&!chest&&!!boardSelected);cell.classList.toggle('board-selected',!!t&&t.token===boardSelected);cell.draggable=!!t&&boardCanMove(t);cell.ondragstart=e=>{if(!t||!boardCanMove(t)){e.preventDefault();return}boardDragging=t.token;e.dataTransfer.setData('text/plain',t.token);e.dataTransfer.effectAllowed='move'};cell.ondragend=()=>{boardDragging=null};if(!t){const coordinate=' · linha '+(Math.floor(i/9)+1)+', coluna '+(i%9+1);if(wall){cell.title='Parede';}else if(chest){cell.title='Baú';const icon=make('span',undefined,'arena-chest-icon');icon.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 21V15Q5 7 14 7H34Q43 7 43 15V21" fill="#b47b35" stroke="#4d331c" stroke-width="3"/><rect x="5" y="21" width="38" height="21" rx="3" fill="#865023" stroke="#4d331c" stroke-width="3"/><path d="M12 8V41M36 8V41M5 21H43" stroke="#e8b95e" stroke-width="4"/><rect x="20" y="18" width="8" height="13" rx="2" fill="#f0cc74" stroke="#5b3c1e" stroke-width="2"/></svg>';cell.append(icon)}else{cell.title='Casa livre';if(boardArena&&onlineCtx.role==='mestre'){const hi=boardArena.heroes.indexOf(i),mi=boardArena.monsters.indexOf(i);const id=hi>=0?'H'+(hi+1):mi>=0?'M'+(mi+1):null;if(id&&!boardRows.some(r=>r.token===id)){cell.append(make('span',id,'arena-spawn '+(hi>=0?'spawn-hero':'spawn-monster')));cell.title='Nascimento '+id}}}cell.setAttribute('aria-label',cell.title+coordinate);continue}const token=make('span',undefined,'board-token '+(t.kind==='hero'?'board-hero':'board-monster'));token.classList.toggle('board-defeated',tokenDefeated(t));const label=make('span',t.token,'board-token-label');if(t.kind==='hero'){const h=pack?.heroes.find(h=>h.id===t.class_id);if(h){const img=make('img');img.alt='';token.append(img);portraitUrl(h).then(url=>{if(url)img.src=url})}}else{const m=monsterById(t.monster_id);if(m){token.classList.add('board-monster-portrait');token.append(monsterPortrait(m,'board-monster-image'))}}token.append(label);cell.append(token);const hpArc=boardHealthArc(t);if(hpArc)cell.append(hpArc);cell.title=t.token+' · '+(t.name||t.token)+(tokenDefeated(t)?' · Derrotado':'')+(boardCanMove(t)?' · Movimentável':'');cell.setAttribute('aria-label',cell.title+(boardHealthRatio(t)===null?'':' · vida '+Math.round(boardHealthRatio(t)*100)+'%')+' · linha '+(Math.floor(i/9)+1)+', coluna '+(i%9+1))}const heroes=boardRows.filter(t=>t.kind==='hero').length,monsters=boardRows.filter(t=>t.kind==='monster').length;$('boardCount').textContent=heroes+'/4 heróis · '+monsters+'/4 monstros';$('boardArenaLegend').hidden=!boardArena;drawBoardRoster();if(onlineCtx.role==='mestre'){drawMonsterCatalog();const c=$('boardControls');c.replaceChildren();const generate=btn('⟳ Gerar nova sala',boardGenerate,'arena-generate');generate.disabled=boardBusy;const count=make('select');count.setAttribute('aria-label','Quantidade de monstros sorteados');for(let n=0;n<=4;n++){const o=make('option',n===0?'1–4 monstros (aleatório)':n+' '+(n===1?'monstro':'monstros'));o.value=String(n);count.append(o)}count.value=String(encounterCount);count.disabled=boardBusy;count.onchange=()=>encounterCount=Number(count.value);const add=btn('+ Escolher monstro',()=>boardShow('main'),'board-monster-control');add.disabled=boardBusy||monsters>=4;c.append(generate,count,add)}}
 async function boardRefresh(force=false){if(!onlineCtx||boardBusy||boardPolling)return;boardPolling=true;const epoch=boardEpoch;try{let data;try{data=await onlineRPC('andares_board_state');boardLegacy=false}catch(e){if(e?.code!=='PGRST202'&&e?.code!=='42883')throw e;data=await onlineRPC('andares_board_read');boardLegacy=true}if(epoch!==boardEpoch||boardBusy)return;const prev=boardSignature;boardApply(data);if(force||prev!==boardSignature)boardDraw();if(boardTab==='combat'&&!boardLegacy)boardMessage('')}catch(e){if(epoch===boardEpoch)boardMessage('Combate indisponível: '+window.EdenRooms.message(e))}finally{boardPolling=false}}
 async function boardAction(fn,args){if(boardBusy)return false;boardBusy=true;boardEpoch++;boardDraw();try{const data=await onlineRPC(fn,args);boardApply(data);boardMessage('');return true}catch(e){boardMessage(window.EdenRooms.message(e));return false}finally{boardBusy=false;boardDraw()}}
@@ -243,7 +322,7 @@ function readRoomView(){try{const raw=JSON.parse(sessionStorage.getItem(roomView
 function saveRoomView(){
  if(!onlineMode||!onlineCtx||!roomViewReady)return;
  const view={version:1,character:onlineRecord?.id||null,tab:boardTab==='combat'?'combat':'main',classes:!$('onlineClassPanel').hidden,search:$('monsterSearch').value,level:$('monsterLevel').value,encounterCount,scroll:window.scrollY,dialog:$('dialog').open&&roomDialog?{...roomDialog,scroll:$('dialog').scrollTop}:null,roll:null};
- if($('rollDialog').open&&rollSession){const r=rollSession;view.roll={title:$('rollTitle').textContent,attr:$('rollAttr').value,guard:$('rollGuard').value,pending:r.pending,base:r.base,whites:r.whites,scroll:$('rollDialog').scrollTop}}
+ if($('rollDialog').open&&rollSession){const r=rollSession;view.roll={actor:r.actor||null,title:$('rollTitle').textContent,attr:$('rollAttr').value,guard:$('rollGuard').value,pending:r.pending,base:r.base,whites:r.whites,scroll:$('rollDialog').scrollTop}}
  try{sessionStorage.setItem(roomViewKey(),JSON.stringify(view))}catch{}
 }
 function rememberRoomDialog(kind,details={}){roomDialog={kind,...details}}
@@ -254,22 +333,23 @@ function restoreRoomScroll(saved){
  if(!$('app').hidden&&!$('sheetImage').complete)$('sheetImage').addEventListener('load',apply,{once:true});
 }
 function restoreRoomRoll(r){
- if(!r||!hero)return;
+ if(!r||(!hero&&onlineCtx?.role!=='mestre'))return;
  const attr=['cor','agi','ins','esp'].includes(r.attr)?r.attr:'';
- openDiceRoll(typeof r.title==='string'?r.title:'Teste manual',attr);
+ openDiceRoll(typeof r.title==='string'?r.title:'Teste manual',attr,r.actor||null);
  const session=rollSession;if(!session)return;
  session.pending=clamp(r.pending,0,6);$('rollGuard').value=r.guard===''?'':String(clamp(r.guard,1,999));
  const validDie=v=>Number.isInteger(v)&&v>=1&&v<=6;
  session.base=Array.isArray(r.base)&&r.base.length===2&&r.base.every(validDie)?r.base.slice():null;
  session.whites=session.base?Array.from({length:session.pending},(_,i)=>validDie(r.whites?.[i])?r.whites[i]:null):[];
  syncRollDice();
- if(session.base)session.dice.forEach((d,i)=>{const v=i<2?session.base[i]:session.whites[i-2];if(validDie(v)){d.value=v;d.cube.children[0].textContent='1';d.cube.style.transform=dicePose(v);d.tag.textContent=(d.white?'BRANCO':'D6')+' · '+v;d.slot.setAttribute('aria-label',(d.white?'Remover Dado Branco':'Dado azul')+': '+v)}});
+ if(session.base)session.dice.forEach((d,i)=>{const v=i<2?session.base[i]:session.whites[i-2];if(validDie(v)){d.value=v;d.cube.children[0].textContent='1';d.cube.style.transform=dicePose(v);d.tag.textContent=(d.white?extraDieLabel():'D6')+' · '+v;d.slot.setAttribute('aria-label',(d.white?'Remover '+extraDieName():'Dado azul')+': '+v)}});
  refreshRoll()
 }
 async function restoreRoomDetails(saved){
  if(!saved)return;
  const d=saved.dialog;
- if(d?.kind==='monster'&&onlineCtx.role==='mestre'){
+ if(onlineCtx.role==='mestre'&&['monsterTargets','monsterPlacement'].includes(d?.kind)){try{await refreshAttackBoard();const a=masterAttacker(d.token,d.instance);if(a){const target=d.kind==='monsterPlacement'?liveHeroTargets().find(t=>t.token===d.target&&t.character_id===d.character):null;if(target)openMonsterPlacement(a,target,d);else await openMonsterTargets(a.token,a.monster_instance)}}catch{}}
+ else if(d?.kind==='monster'&&onlineCtx.role==='mestre'){
   const m=monsterById(d.id);
   if(m){if(d.token){try{await refreshAttackBoard();const t=boardRows.find(t=>t.token===d.token&&t.monster_id===d.id&&(!d.instance||t.monster_instance===d.instance));if(t)monsterDetail(m,t.token)}catch{}}else monsterDetail(m)}
  }else if(hero&&onlineRecord&&saved.character===onlineRecord.id&&d){
@@ -282,7 +362,7 @@ async function restoreRoomDetails(saved){
    try{await refreshAttackBoard();const t=liveAttackTargets().find(t=>t.token===d.token&&t.monster_instance===d.instance);if(t)openDamagePlacement(d.index,t,d);else await openDamageTargets(d.index)}catch{openDamageSkill(d.index)}
   }
  }
- if(hero&&onlineRecord&&saved.character===onlineRecord.id&&saved.roll)restoreRoomRoll(saved.roll);
+ if(saved.roll&&onlineCtx.role==='mestre'){try{await refreshAttackBoard()}catch{}restoreRoomRoll(saved.roll)}else if(hero&&onlineRecord&&saved.character===onlineRecord.id&&saved.roll)restoreRoomRoll(saved.roll);
  restoreRoomScroll(saved)
 }
 if(onlineMode){
@@ -295,7 +375,7 @@ function onlineStatus(t){$('onlineStatus').textContent=t||''}
 function onlineRPC(fn,args={}){return window.EdenRooms.rpc(onlineCtx.client,fn,{p_room:onlineCtx.room.room,...args})}
 function updateOnlineSaveUI(){if(!onlineMode)return;$('onlineSwitch').disabled=onlineSaving||!!onlinePending;$('onlineRetry').hidden=!onlineError;$('onlineRooms').setAttribute('aria-disabled',String(onlineSaving||!!onlinePending));$('onlineLogout').disabled=onlineSaving||!!onlinePending}
 function queueOnlineSave(){if(!onlineRecord)return;onlinePending=JSON.parse(JSON.stringify(state));onlineError=false;updateOnlineSaveUI();flushOnlineSave()}
-async function flushOnlineSave(){if(onlineSaving||!onlinePending||!onlineRecord)return;onlineSaving=true;onlineError=false;updateOnlineSaveUI();$('status').textContent='Salvando na conta…';const record=onlineRecord;try{while(onlinePending){const snapshot=onlinePending;onlinePending=null;try{const result=await onlineRPC('andares_character_save',{p_id:record.id,p_revision:record.revision,p_state:snapshot});record.revision=result.revision;record.state=result.state}catch(e){if(!onlinePending)onlinePending=snapshot;throw e}}$('status').textContent='Ficha salva na sua conta.'}catch(e){onlineError=true;$('status').textContent='Não foi possível salvar: '+window.EdenRooms.message(e)+' · Tente novamente.'}finally{onlineSaving=false;updateOnlineSaveUI()}}
+async function flushOnlineSave(){if(onlineSaving||!onlinePending||!onlineRecord)return;onlineSaving=true;onlineError=false;updateOnlineSaveUI();$('status').textContent='Salvando na conta…';const record=onlineRecord;try{while(onlinePending){const snapshot=onlinePending;onlinePending=null;try{const result=await onlineRPC('andares_character_save',{p_id:record.id,p_revision:record.revision,p_state:snapshot});record.revision=result.revision;record.state=result.state}catch(e){if(!onlinePending)onlinePending=snapshot;throw e}}$('status').textContent='Ficha salva na sua conta.'}catch(e){onlineError=true;try{const records=await onlineRPC('andares_character_list');const latest=Array.isArray(records)?records.find(r=>r.id===record.id):null;if(latest&&latest.revision>record.revision&&onlineRecord===record){onlinePending=null;onlineError=false;adoptOwnState(record,latest,'Ficha atualizada pelo servidor. Alterações locais em conflito não foram salvas; refaça se necessário.')}}catch{}if(onlineError)$('status').textContent='Não foi possível salvar: '+window.EdenRooms.message(e)+' · Tente novamente.'}finally{onlineSaving=false;updateOnlineSaveUI();syncOwnBoardState()}}
 
 /* Individual portrait framing measured from the original artwork in the PDF.
  * Prefer the independent exported sprite; reconstruct a masked white portrait

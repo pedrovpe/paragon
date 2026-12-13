@@ -258,3 +258,13 @@ button.dice-launch{background:linear-gradient(145deg,#234c85,#142b50);border-col
 .board-token.board-defeated{filter:grayscale(1);border-color:#60656a;box-shadow:0 2px 5px #0007}
 .board-token.board-defeated .board-token-label{background:#404246;color:#fff}
 .combat-board .board-cell:has(.board-token.board-defeated) .board-token{width:78%}
+
+/* Master dice in the combat heading, no overlap with the board. */
+.master-dice-button{display:grid;place-items:center;flex:none;width:46px;height:46px;padding:5px;border-radius:50%;border:1px solid #d7ae64;background:radial-gradient(circle at 35% 25%,#4b4332,#13151b 75%);box-shadow:0 3px 10px #0006;margin-left:auto}.master-dice-button svg{display:block;width:100%;height:100%}
+.board-heading:has(.master-dice-button:not([hidden])) #boardCount{margin-left:auto}.board-heading:has(.master-dice-button:not([hidden])) .master-dice-button{margin-left:0}
+.master-roll .black-die .die-face{background:radial-gradient(ellipse at 26% 13%,#4c4b4a,#25262b 32%,#101115 75%,#030305);border:2px solid #d6b570;color:#ffdb89;text-shadow:0 1px 1px #000,0 0 9px #bc904b55;box-shadow:inset 0 0 0 2px #19191c,inset 0 0 0 4px #c5a15c55,inset 0 0 16px #0009}
+.master-roll .black-die .die-tag{color:#e2c27e}.master-roll .black-die{cursor:pointer}.master-roll .black-die[aria-disabled="true"]{cursor:default}
+.master-roll-actor{flex-basis:100%;justify-content:center}.roll-config .master-roll-actor select{width:min(75%,300px)}
+.monster-attack-actions{margin:8px 0;gap:4px}.monster-attack-actions button{font-size:12px;padding:7px 3px}
+.attack-target-card .online-portrait{width:62px}
+@media(max-width:460px){.master-dice-button{width:40px;height:40px}.monster-attack-actions button{font-size:11px}.attack-target-card .online-portrait{width:52px}}
