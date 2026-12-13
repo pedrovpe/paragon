@@ -226,3 +226,18 @@ button.dice-launch{background:linear-gradient(145deg,#234c85,#142b50);border-col
 .board-monster-portrait{background:white}.board-monster-image{position:absolute;inset:0;display:block}.board-monster-portrait .board-token-label{align-self:end;background:#711e2ce8;width:100%;text-align:center;padding:2px 0;font-size:clamp(8px,2vw,12px)}
 .board-roster{width:min(100%,620px);margin:16px auto}.board-roster:empty{display:none}.board-roster h2{font-size:17px}.monster-roster-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.monster-roster-item{display:flex;align-items:center;gap:7px;min-width:0;background:#33212a;border:1px solid #81404e;border-radius:6px;padding:5px}.monster-roster-item .monster-portrait,.monster-placeholder{width:42px;flex:none;aspect-ratio:1}.monster-placeholder{display:grid;place-items:center;border-radius:50%;background:#642238}.monster-roster-item>div{display:grid;flex:1;gap:3px;min-width:0}.monster-roster-item strong{font-size:12px;color:#f2d0b1;overflow-wrap:anywhere}.monster-roster-item .sub{font-size:10px;margin:0}.monster-roster-item .board-monster-control,.monster-roster-detail{font-size:11px;padding:5px 7px;flex:none}
 @media(max-width:600px){.monster-catalog{grid-template-columns:1fr;gap:8px}.monster-portrait{width:70px}.monster-card{padding:8px}.monster-card-info>strong{font-size:18px}.monster-detail-head .monster-portrait{width:76px}.monster-roster-items{grid-template-columns:1fr}.board-controls select{font-size:12px}.board-monster-portrait .board-token-label{font-size:9px;padding:1px 0}.monster-detail-grids{gap:8px}}
+
+/* A thin health arc outside the token; the lost portion is gray, no visible number. */
+.combat-board .board-cell .board-health-arc{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}
+.board-health-arc path{fill:none;stroke-width:4;stroke-linecap:round}
+.board-health-arc .health-track{stroke:#62666c}
+.board-health-arc .health-fill{stroke:#f34d53;stroke-linecap:butt}
+.board-health-arc.health-hero .health-fill{stroke:#f5a84a}
+.board-health-arc.health-monster .health-fill{stroke:#f34d53}
+.combat-board .board-cell:has(.board-health-arc) .board-token{width:78%}
+.monster-life-modes{display:flex;gap:4px;margin:0 0 6px}.monster-life-mode{flex:1;padding:6px 3px;font-size:12px}
+.monster-life-mode[aria-pressed="true"]{border-color:#e1bd78;background:#53432a;color:#ffe1a7}
+.editable-monster-grid .monster-cell{width:100%;height:100%;padding:0;border:0;border-radius:0;line-height:1;cursor:pointer}
+.editable-monster-grid .monster-cell:disabled{cursor:default;opacity:1}
+.monster-life-reset{margin-top:8px;width:100%;font-size:12px;padding:6px 4px}
+.monster-life-editor .sub{font-size:11px;margin:5px 0}
