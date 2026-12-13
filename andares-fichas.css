@@ -295,3 +295,12 @@ button.dice-launch{background:linear-gradient(145deg,#234c85,#142b50);border-col
 .andares-online .initiative-player{background:#453821;border-color:#c9a65d;color:#ffe4a1}
 @media(min-width:761px){.andares-online #andaresInitiative .initiative-list{flex-direction:column;overflow:visible;padding-bottom:0;gap:6px}.andares-online #andaresInitiative .initiative-chip{width:100%;max-width:none;min-height:34px;padding:6px 7px}.andares-online #andaresInitiative .initiative-name{flex:1;white-space:normal;overflow-wrap:anywhere}.andares-online #andaresInitiative .initiative-move button{width:22px;height:24px;transform:rotate(90deg)}}
 @media(max-width:760px){.andares-combat-layout{grid-template-columns:minmax(0,1fr);gap:10px}.andares-online #andaresInitiative{padding:8px}.andares-online #andaresInitiative .initiative-list{gap:5px}.andares-online #andaresInitiative .initiative-chip{padding:5px 7px;font-size:11px;max-width:220px}.andares-online #andaresInitiative .initiative-head h2{font-size:16px}.andares-online #andaresInitiative .initiative-move button{width:28px;height:28px}}
+
+/* Online protection: compact portrait selection and blue placement preview. */
+.shield-target-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.shield-target-card{display:flex;align-items:center;gap:8px;text-align:left;padding:8px;background:#203957;border-color:#608cbe;min-width:0}
+.shield-target-card .online-portrait{width:56px;flex:none}.shield-target-info{display:grid;min-width:0;gap:3px}.shield-target-info strong{overflow-wrap:anywhere;color:#e9f2ff;font-size:13px}.shield-target-info .sub{font-size:11px;margin:0}.shield-target-value{font-size:11px;color:#91caff}
+.shield-launch{background:linear-gradient(145deg,#386b9d,#234b76);border-color:#78bfff;color:#eaf6ff;font-weight:700}
+.shield-target-grid .cell.shield-preview{outline:2px solid #78bfff;outline-offset:-2px;box-shadow:inset 0 0 0 999px #358ce34a}.shield-target-grid .cell.shield-anchor{outline-color:#ffe39a}
+.shield-impact{position:absolute;inset:0;display:grid;place-items:center;background:#2767a5a8;color:#fff;font-weight:800;text-shadow:0 1px 2px #000;border-radius:2px;pointer-events:none}
+@media(max-width:460px){.shield-target-list{gap:6px}.shield-target-card{padding:6px;gap:5px}.shield-target-card .online-portrait{width:40px}.shield-target-info strong{font-size:11px}}
