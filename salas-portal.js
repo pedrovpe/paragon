@@ -8,9 +8,10 @@ window.EdenRooms=(()=>{
  function setCatalogFrames(world){for(const frame of document.querySelectorAll('iframe[data-catalog-src]')){const src=frame.dataset.catalogSrc,path=src.split('?')[0].replace(/^\.\//,'');const url=catalogUrl(path,world,{integrado:'1'});if(src!==url){frame.removeAttribute('src');frame.dataset.catalogSrc=url}frame.title=(path==='arvore.html'?'Árvores':'Arsenal')+' · '+worlds[worldId(world)].name}}
  function arsenal(world){const rows=worldId(world)==='cidadela-sem-sol'?window.CIDADELA_ARSENAL:window.EDEN_ARSENAL;return Array.isArray(rows)?rows:[]}
  const key=(u,p,role)=>'eden-room-selection-v1:'+p.url+':'+u.id+':'+role;
- function remember(u,p,role,id){try{sessionStorage.setItem(key(u,p,role),id)}catch{}}
- function selected(u,p,role){try{return sessionStorage.getItem(key(u,p,role))||''}catch{return ''}}
- function forget(u,p,role){try{sessionStorage.removeItem(key(u,p,role))}catch{}}
+ // Persist the selected room across browser/process restarts; never store credentials here.
+ function remember(u,p,role,id){if(!window.EdenOnline.uuid.test(id||''))return;const k=key(u,p,role);try{localStorage.setItem(k,id)}catch{}try{sessionStorage.setItem(k,id)}catch{}}
+ function selected(u,p,role){const k=key(u,p,role);let id=null;try{id=localStorage.getItem(k)}catch{}if(id===null){try{id=sessionStorage.getItem(k)}catch{}if(window.EdenOnline.uuid.test(id||''))remember(u,p,role,id)}return window.EdenOnline.uuid.test(id||'')?id:''}
+ function forget(u,p,role){const k=key(u,p,role);try{localStorage.setItem(k,'')}catch{}try{sessionStorage.removeItem(k)}catch{}}
  async function rpc(client,fn,args={}){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);try{const r=await client.rpc(fn,args).abortSignal(controller.signal);if(r.error)throw r.error;if(r.data?.error)throw Error(r.data.error);return r.data}finally{clearTimeout(timer)}}
  function message(e){return e?.code==='PGRST202'||e?.code==='42883'?'O administrador precisa executar salas-portal-supabase.sql no Supabase.':e?.message||String(e)}
  function valid(r){return !!r&&window.EdenOnline.uuid.test(r.room||'')&&!!worlds[r.world]}
