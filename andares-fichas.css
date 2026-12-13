@@ -361,3 +361,13 @@ button.dice-launch{background:linear-gradient(145deg,#234c85,#142b50);border-col
 /* Exportações integrais do PDF em 1260 × 1760, sem distorção. */
 .shop-weapon-face>.shop-weapon-hd{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;opacity:0;pointer-events:none}
 .shop-weapon-face.shop-weapon-hd-ready>.shop-weapon-hd{opacity:1}
+
+/* Pequeno saldo de Essências, integrado ao papel da ficha sem cobrir sua arte. */
+.sheet-essences{display:flex;justify-content:flex-end;align-items:center;padding:6px 3.2%;background:#f1f0e0;border:1px solid #bba366;border-bottom:0;color:#392f48}
+.essences-counter{display:inline-flex;align-items:center;gap:9px;min-height:36px;max-width:100%;padding:4px 9px;background:#e8e2d0;color:#392f48;border:1px solid #bba366;border-radius:2px;font:inherit;box-shadow:inset 0 0 0 2px #f1f0e0}
+.essences-counter:hover,.essences-counter:focus-visible{background:#ded3b7;border-color:#947747;outline:1px solid #bba366;outline-offset:2px}
+.essences-gem{flex:none;width:9px;height:9px;transform:rotate(45deg);background:#392f48;border:1px solid #bba366}
+.essences-label{font-size:11px;font-weight:700;letter-spacing:.13em}
+.essences-counter strong{min-width:36px;padding:2px 7px;text-align:center;font-size:17px;line-height:1.25;font-variant-numeric:tabular-nums;font-family:Georgia,serif;color:#fff;background:#392f48}
+.essences-edit{font-size:13px;color:#746748}
+@media(max-width:460px){.sheet-essences{padding:5px 3.2%}.essences-counter{min-height:36px;gap:7px;padding:3px 7px}.essences-label{font-size:10px}.essences-counter strong{font-size:15px}}
