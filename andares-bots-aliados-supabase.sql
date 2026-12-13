@@ -146,16 +146,16 @@ $$;
 revoke all on function eden_private.andares_actor_authorized(uuid,uuid) from public,anon,authenticated;
 
 create or replace function public.andares_board_state(p_room uuid) returns jsonb
-language plpgsql security definer set search_path='' as $
+language plpgsql security definer set search_path='' as $$
 declare tokens jsonb; a jsonb;
 begin
  tokens:=public.andares_board_read(p_room);
  select jsonb_build_object('walls',walls,'chest',chest,'heroes',heroes,'monsters',monsters,'revision',revision) into a from eden_private.andares_board_arenas where room_id=p_room;
  return jsonb_build_object('tokens',tokens,'arena',a,'initiative',eden_private.andares_initiative_order(p_room,tokens),'buffs',eden_private.andares_buffs_read(p_room));
-end $;
+end $$;
 
 create or replace function public.andares_bot_add(p_room uuid,p_class text) returns jsonb
-language plpgsql security definer set search_path='' as $
+language plpgsql security definer set search_path='' as $$
 declare template eden_private.andares_templates; created_bot eden_private.andares_characters; slot text; square integer; initial jsonb; snapshot jsonb;
 begin
  if not eden_private.andares_board_access(p_room,true) then raise exception 'Somente o mestre pode adicionar bots';end if;
@@ -176,7 +176,7 @@ begin
   raise exception 'Bot criado, mas não incluído no tabuleiro. A criação foi revertida.';
  end if;
  return snapshot;
-end $;
+end $$;
 create or replace function public.andares_bot_save(p_room uuid,p_id uuid,p_revision bigint,p_state jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare c eden_private.andares_characters;
