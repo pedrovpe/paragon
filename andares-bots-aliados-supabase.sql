@@ -1,5 +1,6 @@
 -- Andares: bots aliados controlados pelo mestre, com fichas isoladas por sala.
--- Execute depois de andares-buffs-supabase.sql. Migração aditiva; não reexecute versões anteriores.
+-- Execute depois de andares-buffs-supabase.sql. Versão corrigida: pode ser reexecutada inteira com segurança.
+-- Corrige conflito de nomes na criação do bot e verifica a inclusão no tabuleiro.
 begin;
 alter table eden_private.andares_characters add column if not exists bot_room uuid references eden_private.rooms(id) on delete cascade;
 alter table eden_private.andares_characters drop constraint if exists andares_characters_owner_id_class_id_key;
@@ -144,24 +145,38 @@ language sql stable security definer set search_path='' as $$
 $$;
 revoke all on function eden_private.andares_actor_authorized(uuid,uuid) from public,anon,authenticated;
 
+create or replace function public.andares_board_state(p_room uuid) returns jsonb
+language plpgsql security definer set search_path='' as $
+declare tokens jsonb; a jsonb;
+begin
+ tokens:=public.andares_board_read(p_room);
+ select jsonb_build_object('walls',walls,'chest',chest,'heroes',heroes,'monsters',monsters,'revision',revision) into a from eden_private.andares_board_arenas where room_id=p_room;
+ return jsonb_build_object('tokens',tokens,'arena',a,'initiative',eden_private.andares_initiative_order(p_room,tokens),'buffs',eden_private.andares_buffs_read(p_room));
+end $;
+
 create or replace function public.andares_bot_add(p_room uuid,p_class text) returns jsonb
-language plpgsql security definer set search_path='' as $$
-declare template eden_private.andares_templates; c eden_private.andares_characters; slot text; square integer; initial jsonb;
+language plpgsql security definer set search_path='' as $
+declare template eden_private.andares_templates; created_bot eden_private.andares_characters; slot text; square integer; initial jsonb; snapshot jsonb;
 begin
  if not eden_private.andares_board_access(p_room,true) then raise exception 'Somente o mestre pode adicionar bots';end if;
  perform eden_private.andares_board_clean(p_room);
  select * into template from eden_private.andares_templates where class_id=p_class;
  if not found then raise exception 'Classe inválida';end if;
- if exists(select 1 from eden_private.andares_board_tokens t join eden_private.andares_characters c on c.id=t.character_id where t.room_id=p_room and c.class_id=p_class) then raise exception 'Classe já escolhida nesta sala';end if;
+ if exists(select 1 from eden_private.andares_board_tokens t join eden_private.andares_characters existing_character on existing_character.id=t.character_id where t.room_id=p_room and existing_character.class_id=p_class) then raise exception 'Classe já escolhida nesta sala';end if;
  select 'H'||n into slot from generate_series(1,4) n where not exists(select 1 from eden_private.andares_board_tokens t where t.room_id=p_room and t.token='H'||n) order by n limit 1;
  if slot is null then raise exception 'O combate já tem quatro heróis';end if;
  square:=eden_private.andares_board_spawn(p_room,slot,array[65,67,69,71]);
  -- Latest movement rule: only Ladina and Ladino have 3 spaces.
  initial:=jsonb_set(template.initial_state,'{move}',to_jsonb(case when p_class in ('9','10') then 3 else 2 end));
- insert into eden_private.andares_characters(owner_id,class_id,name,state,bot_room) values(auth.uid(),p_class,template.name,initial,p_room) returning * into c;
- insert into eden_private.andares_board_tokens(room_id,token,pos,owner_id,character_id,is_bot) values(p_room,slot,square,auth.uid(),c.id,true);
- return public.andares_board_state(p_room);
-end $$;
+ insert into eden_private.andares_characters(owner_id,class_id,name,state,bot_room) values(auth.uid(),p_class,template.name,initial,p_room) returning * into created_bot;
+ insert into eden_private.andares_board_tokens(room_id,token,pos,owner_id,character_id,is_bot) values(p_room,slot,square,auth.uid(),created_bot.id,true);
+ snapshot:=public.andares_board_state(p_room);
+ if not exists(select 1 from jsonb_array_elements(snapshot->'tokens') as item(token_data)
+  where token_data->>'character_id'=created_bot.id::text and token_data->>'bot'='true') then
+  raise exception 'Bot criado, mas não incluído no tabuleiro. A criação foi revertida.';
+ end if;
+ return snapshot;
+end $;
 create or replace function public.andares_bot_save(p_room uuid,p_id uuid,p_revision bigint,p_state jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare c eden_private.andares_characters;
@@ -335,4 +350,5 @@ begin
 end $$;
 revoke all on function public.andares_bot_add(uuid,text),public.andares_bot_save(uuid,uuid,bigint,jsonb),public.andares_bot_remove(uuid,uuid) from public,anon,authenticated;
 grant execute on function public.andares_bot_add(uuid,text),public.andares_bot_save(uuid,uuid,bigint,jsonb),public.andares_bot_remove(uuid,uuid) to authenticated;
+notify pgrst, 'reload schema';
 commit;
