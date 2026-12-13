@@ -19,9 +19,9 @@ function renderCell(el,v,max,shield,kind='heal',original=false){el.replaceChildr
 function legend(kind='heal',target=false){const el=make('div',undefined,'grid-legend');const entries=target||kind==='life'?[['#39765a','Vida'],['#54363e','Esgotada'],['#78bfff','Proteção'],['#1e2d3e','Vazia']]:[[color(1,kind),kind==='damage'?'Dano':kind==='shield'?'Proteção':'Cura'],['#1e2d3e','Vazia']];if(target)entries.push(['#f7db9b','Molde']);for(const [c,t] of entries){const span=make('span');const swatch=make('i');swatch.style.backgroundColor=c;span.append(swatch,document.createTextNode(t));el.append(span)}return el}
 function hot(b,title,fn,cls='',text=''){let e=btn(text,fn,'hot '+cls);e.setAttribute('aria-label',title);e.title=title;setBox(e,b);$('overlay').append(e);return e}
 const displayAttr=v=>v>0?'+'+v:String(v), fieldNames={hp:'Vida atual',guard:'Guarda',mana:'Mana atual',cor:'COR',agi:'AGI',ins:'INS',esp:'ESP',level:'Nível',dice:'Dados Brancos',move:'Movimento'};
-function render(){if(!hero)return;$('overlay').replaceChildren();$('sheetImage').alt='Ficha de '+hero.name;$('sheetImage').src=hero.image;const vals={hp:sum(state.life),guard:state.guard,mana:state.mana};for(const k of ['hp','guard','mana'])hot(hero.boxes[k],fieldNames[k],()=>editNumber(k),'value',String(vals[k]));for(const k of ['cor','agi','ins','esp'])hot(hero.boxes[k],k.toUpperCase(),()=>editNumber(k),'value attr',displayAttr(state[k]));hot(hero.boxes.level,'Alterar nível',()=>editNumber('level'),'level','HERÓI · NV. '+state.level);hot(hero.boxes.dice,'Alterar Dados Brancos',()=>editNumber('dice'),'footer','Reserva: '+state.dice+' Dados Brancos (máx. '+state.diceMax+').');hot(hero.boxes.move,'Alterar movimento',()=>editNumber('move'),'footer','Movimento: '+state.move+' espaços.');hot(hero.boxes.initiative,'Iniciativa calculada pela AGI',()=>editNumber('agi'),'footer','Iniciativa: 2D6 + AGI ('+displayAttr(state.agi)+').');
+function render(){if(!hero)return;$('overlay').replaceChildren();$('sheetImage').alt='Ficha de '+hero.name;$('sheetImage').src=hero.image;const buffs=buffTotals(onlineRecord?.id),vals={hp:sum(state.life),guard:state.guard,mana:state.mana};for(const k of ['hp','guard','mana']){const extra=k==='guard'?buffs.guard:0;const field=hot(hero.boxes[k],fieldNames[k]+(extra?' · base '+vals[k]+' + '+extra+' buff':''),()=>editNumber(k),'value'+(extra?' buff-stat':''),String(vals[k]+extra));if(extra)field.append(make('span','+'+extra,'buff-stat-tag'))}for(const k of ['cor','agi','ins','esp'])hot(hero.boxes[k],k.toUpperCase(),()=>editNumber(k),'value attr',displayAttr(state[k]));hot(hero.boxes.level,'Alterar nível',()=>editNumber('level'),'level','HERÓI · NV. '+state.level);hot(hero.boxes.dice,'Alterar Dados Brancos',()=>editNumber('dice'),'footer','Reserva: '+state.dice+' Dados Brancos (máx. '+state.diceMax+').');hot(hero.boxes.move,'Alterar movimento',()=>editNumber('move'),'footer'+(buffs.move?' buff-stat':''),'Movimento: '+(state.move+buffs.move)+' espaços.'+(buffs.move?' (+'+buffs.move+' buff)':''));hot(hero.boxes.initiative,'Iniciativa calculada pela AGI',()=>editNumber('agi'),'footer','Iniciativa: 2D6 + AGI ('+displayAttr(state.agi)+').');
 const grid=hot(hero.life.box,'Abrir Grid de vida',openLife,'gridhot');for(let i=0;i<81;i++){const c=make('span',undefined,'mini-cell');renderCell(c,state.life[i],state.max[i],state.shield[i],'heal',state.life[i]===hero.life.cells[i]&&state.max[i]===hero.life.cells[i]&&!state.shield[i]);grid.append(c)}
-hero.skills.forEach((s,i)=>{hot(s.card,'Abrir '+s.name,()=>openSkill(i),'skill');if(s.kind==='damage'&&gridValid(state.skillGrids?.[i])){const g=hot(s.box,'Abrir '+s.name,()=>openSkill(i),'gridhot attack-sheet-grid');for(const v of state.skillGrids[i]){const c=make('span',v>1?String(v):'','mini-cell');c.style.backgroundColor=v?color(v,'damage'):'#e7e5d8';g.append(c)}}})}
+hero.skills.forEach((s,i)=>{const card=hot(s.card,'Abrir '+s.name,()=>openSkill(i),'skill'+(ownCast(i)?' buff-active-skill':''));if(ownCast(i))card.append(make('span','BUFF ATIVO','buff-skill-tag'));if(s.kind==='damage'&&gridValid(state.skillGrids?.[i])){const g=hot(s.box,'Abrir '+s.name,()=>openSkill(i),'gridhot attack-sheet-grid');for(const v of state.skillGrids[i]){const c=make('span',v>1?String(v):'','mini-cell');c.style.backgroundColor=v?color(v,'damage'):'#e7e5d8';g.append(c)}}});drawOwnBuffs()}
 function selectHero(id){hero=pack.heroes.find(h=>h.id===id)||pack.heroes[0];state=normalize(hero,states[hero.id]);$('heroSelect').value=hero.id;render()}
 function activate(p){pack=validate(p);$('heroSelect').replaceChildren(...pack.heroes.map(h=>{const o=make('option',h.name);o.value=h.id;return o}));$('app').hidden=false;$('importPanel').hidden=true;selectHero(hero?.id||'1')}
 function open(title){$('dialogTitle').textContent=title;$('dialogBody').replaceChildren();if(!$('dialog').open)$('dialog').showModal();return $('dialogBody')}
@@ -33,7 +33,7 @@ function lifeModal(){rememberRoomDialog('life',{mode:modalMode});const b=open('G
 function makeGrid(cells,kind){const g=make('div',undefined,'modal-grid');cells.forEach(v=>{let c=make('span',undefined,'cell');renderCell(c,v,v,0,kind);g.append(c)});return g}
 function targetFor(id){if(id==='self')return state;if(id==='test'){if(!test)test={max:Array(81).fill(2),life:Array(81).fill(2),shield:empty()};return test}const h=pack.heroes.find(h=>h.id===id);if(!h)return null;states[id]=normalize(h,states[id]);return states[id]}
 function saveTarget(id){if(id==='self')finish();else if(id!=='test'){try{localStorage.setItem(key,JSON.stringify(states))}catch{}}}
-function openSkill(index,resume=null){const s=hero.skills[index];if(s.kind==='damage'){openDamageSkill(index,resume);return;}if(s.kind==='shield'&&onlineMode){openShieldSkill(index);return;}let chosen='self',rotation=clamp(resume?.rotation??0,0,3),anchor=clamp(resume?.anchor??40,0,80);rememberRoomDialog('skill',{index,rotation,anchor});const b=open(s.name);const skillAttr=s.meta.match(/\b(COR|AGI|INS|ESP)\b/);if(skillAttr)b.append(btn('Rolar teste de '+skillAttr[1],()=>openDiceRoll(s.name,skillAttr[1].toLowerCase()),'dice-launch'));b.append(make('p','Nv. '+s.level+' · '+(s.cooldown?'Recarga: '+s.cooldown+' turnos':'1 uso por combate')+' · Alcance '+s.range+' · '+s.mana+' Mana','skill-summary'),make('p',s.meta),make('p',s.summary,'skill-summary'),make('p',s.type),make('p',s.effect));if(state.level<s.level)b.append(make('p','Habilidade ainda não liberada neste nível. A prévia e o teste manual continuam disponíveis.','warning'));if(s.kind==='none'){b.append(make('p','Esta habilidade não utiliza Grid. Seu efeito será integrado ao combate futuramente.','dialog-note'));return}b.append(makeGrid(s.cells,s.kind),legend(s.kind));b.append(make('h2',s.kind==='heal'?'Testar cura':'Testar proteção'));b.append(make('p','Modo de teste: não há inimigos, turnos, recargas ou efeitos automáticos nesta etapa. Selecione um alvo e posicione o molde.','dialog-note'));const sel=make('select');const options=s.kind==='damage'?[['test','Inimigo de teste']]:[['self','Próprio herói'],...(onlineMode?[]:pack.heroes.filter(h=>h.id!==hero.id).map(h=>[h.id,h.name]))];for(const [v,t] of options){let o=make('option',t);o.value=v;sel.append(o)}sel.value=chosen;const stats=make('p','','skill-summary'),wrap=make('div'),row=make('div',undefined,'controls');b.append(label('Alvo',sel),stats,row,wrap,legend(s.kind,true));
+function openSkill(index,resume=null){const s=hero.skills[index];if(onlineMode&&buffDef(index)){openBuffSkill(index);return;}if(s.kind==='damage'){openDamageSkill(index,resume);return;}if(s.kind==='shield'&&onlineMode){openShieldSkill(index);return;}let chosen='self',rotation=clamp(resume?.rotation??0,0,3),anchor=clamp(resume?.anchor??40,0,80);rememberRoomDialog('skill',{index,rotation,anchor});const b=open(s.name);const skillAttr=s.meta.match(/\b(COR|AGI|INS|ESP)\b/);if(skillAttr)b.append(btn('Rolar teste de '+skillAttr[1],()=>openDiceRoll(s.name,skillAttr[1].toLowerCase()),'dice-launch'));b.append(make('p','Nv. '+s.level+' · '+(s.cooldown?'Recarga: '+s.cooldown+' turnos':'1 uso por combate')+' · Alcance '+s.range+' · '+s.mana+' Mana','skill-summary'),make('p',s.meta),make('p',s.summary,'skill-summary'),make('p',s.type),make('p',s.effect));if(state.level<s.level)b.append(make('p','Habilidade ainda não liberada neste nível. A prévia e o teste manual continuam disponíveis.','warning'));if(s.kind==='none'){b.append(make('p','Esta habilidade não utiliza Grid. Seu efeito será integrado ao combate futuramente.','dialog-note'));return}b.append(makeGrid(s.cells,s.kind),legend(s.kind));b.append(make('h2',s.kind==='heal'?'Testar cura':'Testar proteção'));b.append(make('p','Modo de teste: não há inimigos, turnos, recargas ou efeitos automáticos nesta etapa. Selecione um alvo e posicione o molde.','dialog-note'));const sel=make('select');const options=s.kind==='damage'?[['test','Inimigo de teste']]:[['self','Próprio herói'],...(onlineMode?[]:pack.heroes.filter(h=>h.id!==hero.id).map(h=>[h.id,h.name]))];for(const [v,t] of options){let o=make('option',t);o.value=v;sel.append(o)}sel.value=chosen;const stats=make('p','','skill-summary'),wrap=make('div'),row=make('div',undefined,'controls');b.append(label('Alvo',sel),stats,row,wrap,legend(s.kind,true));
 const occupied=()=>{let m=new Map();s.cells.forEach((v,i)=>{if(!v)return;let x=i%9-4,y=Math.floor(i/9)-4;for(let j=0;j<rotation;j++)[x,y]=[-y,x];x+=anchor%9;y+=Math.floor(anchor/9);if(x>=0&&x<9&&y>=0&&y<9)m.set(y*9+x,v)});return m};
 function draw(){rememberRoomDialog('skill',{index,rotation,anchor});const t=targetFor(chosen);stats.textContent='Vida '+sum(t.life)+' / '+sum(t.max)+' · Proteção '+sum(t.shield);const m=occupied(),g=make('div',undefined,'modal-grid');for(let i=0;i<81;i++){const c=btn('',()=>{anchor=i;draw()},'cell');renderCell(c,t.life[i],t.max[i],t.shield[i]);if(m.has(i)){c.classList.add('preview');const shieldBadge=c.querySelector('.shield-count');c.textContent=(s.kind==='damage'?'−':'+')+m.get(i);if(shieldBadge)c.append(shieldBadge);c.style.color='#fff';c.style.backgroundColor=color(m.get(i),s.kind)}c.setAttribute('aria-label','Posicionar molde na casa '+(i+1));g.append(c)}wrap.replaceChildren(g)}
 row.append(btn('Girar 90°',()=>{rotation=(rotation+1)%4;draw()}));if(s.kind==='damage')row.append(btn('Restaurar inimigo de teste',()=>{test=null;draw()}));sel.onchange=()=>{chosen=sel.value;draw()};b.append(btn('Aplicar molde de teste',()=>{const t=targetFor(chosen);const ignore=s.kind==='damage'&&/ignora? a proteção|ignore a proteção/i.test(s.effect);for(const [i,v] of occupied()){if(!t.max[i])continue;if(s.kind==='damage'){let d=v;if(!ignore){const absorbed=Math.min(d,t.shield[i]);t.shield[i]-=absorbed;d-=absorbed}t.life[i]=Math.max(0,t.life[i]-d)}else if(s.kind==='heal')t.life[i]=Math.min(t.max[i],t.life[i]+v);else t.shield[i]=Math.min(9,t.shield[i]+v)}saveTarget(chosen);draw()},'primary'));b.append(make('p','O molde aplica apenas uma ocorrência do Grid. Ataques múltiplos e efeitos especiais devem ser testados manualmente. Nenhuma Mana é consumida automaticamente.','dialog-note'));draw()}
@@ -45,7 +45,7 @@ function attackPlacement(pattern,anchor,rotation){
  const hit=new Map();for(let i=0;i<81;i++){const v=pattern[i];if(!v)continue;let x=i%9-4,y=Math.floor(i/9)-4;for(let j=0;j<rotation;j++)[x,y]=[-y,x];x+=anchor%9;y+=Math.floor(anchor/9);if(x>=0&&x<9&&y>=0&&y<9)hit.set(y*9+x,v)}return hit
 }
 function attackLoss(pattern,life,anchor,rotation){let total=0;for(const [i,v] of attackPlacement(pattern,anchor,rotation))total+=Math.min(life[i],v);return total}
-function openDamageSkill(index,resume=null){
+function openDamageSkill(index,resume=null,fromBuff=false){
  const s=hero.skills[index],b=open(s.name),attr=s.meta.match(/\b(COR|AGI|INS|ESP)\b/);let mode=[-1,0,1].includes(resume?.mode)?resume.mode:0;
  b.append(make('p','Nv. '+s.level+' · '+(s.cooldown?'Recarga: '+s.cooldown+' turnos':'1 uso por combate')+' · Alcance '+s.range+' · '+s.mana+' Mana','skill-summary'),make('p',s.type),make('p',s.effect));
  if(state.level<s.level)b.append(make('p','Habilidade ainda não liberada neste nível. Você pode consultar e modificar o molde.','warning'));
@@ -53,13 +53,13 @@ function openDamageSkill(index,resume=null){
  const modeButtons=[['Visualizar',0],['+ Aumentar',1],['− Diminuir',-1]].map(([title,n])=>{const c=btn(title,()=>{mode=n;draw()});tools.append(c);return [c,n]});
  tools.append(btn('Restaurar original',()=>{if(!confirm('Restaurar o molde original desta habilidade?'))return;delete (state.skillGrids||{})[index];finish();draw()}));
  const saveNote=make('p','Toque em uma casa para aumentar ou diminuir seu valor. De 0 a 9; as alterações são salvas na ficha.','dialog-note');
- const roll=attr?btn('Rolar '+({COR:'Corpo',AGI:'Agilidade',INS:'Instinto',ESP:'Espírito'}[attr[1]]),()=>openDiceRoll(s.name,attr[1].toLowerCase()),'dice-launch'):null;
+ const roll=attr?btn('Rolar '+({COR:'Corpo',AGI:'Agilidade',INS:'Instinto',ESP:'Espírito'}[attr[1]]),()=>openDiceRoll(s.name,attr[1].toLowerCase(),null,true),'dice-launch'):null;
  if(roll)actions.append(roll);
  const attack=btn('Dar dano',()=>openDamageTargets(index),'damage-launch');attack.disabled=!onlineMode||state.level<s.level||sum(state.life)<=0;actions.append(attack);
  function draw(){rememberRoomDialog('skill',{index,mode});const pattern=damagePattern(index);summary.textContent=sum(pattern)+' DANO POR MOLDE · '+pattern.filter(Boolean).length+' CASAS';attack.disabled=!onlineMode||state.level<s.level||sum(state.life)<=0||!sum(pattern);for(const [c,n] of modeButtons){c.classList.toggle('active',mode===n);c.setAttribute('aria-pressed',String(mode===n))}
   g.replaceChildren();for(let i=0;i<81;i++){const v=pattern[i],c=btn('',()=>{if(!mode)return;const next=copy(damagePattern(index));next[i]=clamp(next[i]+mode,0,9);if(next[i]===v)return;state.skillGrids??={};state.skillGrids[index]=next;finish();draw()},'cell');renderCell(c,v,v,0,'damage');c.disabled=!mode;c.setAttribute('aria-label','Casa '+(i+1)+' · dano '+v);g.append(c)}
  }
- b.append(summary,tools,g,actions,legend('damage'),saveNote);
+ b.append(summary,tools,g,actions,legend('damage'),saveNote);appendBuffLink(b,index);
  if(!onlineMode)b.append(make('p','Entre em uma sala online para atacar monstros.','dialog-note'));
  draw()
 }
@@ -106,6 +106,58 @@ function openDamagePlacement(index,initial,resume=null){
 
 
 
+
+/* Manual-duration positive effects. Base character stats remain untouched. */
+const buffCatalog=[{"classId":"1","index":1,"name":"Postura da Valquíria","level":6,"kind":"shield","scope":"self","maxTargets":1,"attack":0,"guard":0,"move":0,"duration":"3 turnos","note":"Dano físico +50%; proteção expira após 3 turnos."},{"classId":"2","index":1,"name":"Fúria Inabalável","level":6,"kind":"shield","scope":"self","maxTargets":1,"attack":0,"guard":0,"move":0,"duration":"3 turnos","note":"Dano físico +50%; proteção expira após 3 turnos."},{"classId":"9","index":2,"name":"Valsa das Lâminas","level":12,"kind":"damage","scope":"self","maxTargets":1,"attack":0,"guard":2,"move":0,"duration":"Até o próximo turno","note":"Ative somente se acertar pelo menos um dos ataques."},{"classId":"13","index":1,"name":"Sinfonia da Coragem","level":6,"kind":"shield","scope":"others","maxTargets":2,"attack":1,"guard":0,"move":0,"duration":"3 rodadas","note":"+1 nos testes de ataque e movimento (não aumenta automaticamente os espaços)."},{"classId":"14","index":1,"name":"Marcha dos Heróis","level":6,"kind":"none","scope":"party","maxTargets":4,"attack":2,"guard":1,"move":1,"duration":"3 rodadas","note":"+2 nos testes de ataque, +1 Guarda e +1 espaço de movimento."},{"classId":"15","index":1,"name":"Escudo da Aurora","level":6,"kind":"shield","scope":"party","maxTargets":1,"attack":0,"guard":2,"move":0,"duration":"Até acabar a proteção / 3 rodadas","note":"+2 Guarda enquanto restar a proteção desta habilidade."},{"classId":"15","index":2,"name":"Último Bastião","level":12,"kind":"shield","scope":"party","maxTargets":4,"attack":0,"guard":0,"move":0,"duration":"2 rodadas","note":"Vida não pode cair abaixo de 1 PV durante o efeito; resolver manualmente."},{"classId":"16","index":0,"name":"Golpe Consagrado","level":1,"kind":"damage","scope":"self","maxTargets":1,"attack":0,"guard":1,"move":0,"duration":"Até o próximo turno","note":"Ative somente após acertar o golpe."},{"classId":"16","index":1,"name":"Retaliação Sagrada","level":6,"kind":"damage","scope":"self","maxTargets":1,"attack":0,"guard":0,"move":0,"duration":"3 rodadas","note":"Até 2 contra-ataques contra inimigo adjacente; controlar manualmente."},{"classId":"16","index":2,"name":"Fortaleza Sagrada","level":12,"kind":"shield","scope":"self","maxTargets":1,"attack":0,"guard":0,"move":0,"duration":"2 rodadas","note":"Aliados a até 2 espaços sofrem metade do dano por casa (arredondado para cima); resolver manualmente."}];
+let activeBuffs=[],buffsShared=false;
+const buffDef=index=>hero?buffCatalog.find(d=>d.classId===hero.id&&d.index===index):null;
+const ownCast=index=>activeBuffs.find(b=>b.caster===onlineRecord?.id&&b.index===index);
+const receivedBuffs=id=>id?activeBuffs.filter(b=>Array.isArray(b.targets)&&b.targets.includes(id)):[];
+function buffTotals(id){return receivedBuffs(id).reduce((a,b)=>({attack:a.attack+(Number(b.attack)||0),guard:a.guard+(Number(b.guard)||0),move:a.move+(Number(b.move)||0)}),{attack:0,guard:0,move:0})}
+function buffLabels(b){return [b.attack?'+'+b.attack+' acerto':'',b.guard?'+'+b.guard+' Guarda':'',b.move?'+'+b.move+' movimento':''].filter(Boolean).join(' · ')}
+function drawOwnBuffs(){
+ const host=$('ownBuffs');if(!host)return;host.replaceChildren();
+ const received=receivedBuffs(onlineRecord?.id),cast=activeBuffs.filter(b=>b.caster===onlineRecord?.id),all=[...new Map([...received,...cast].map(b=>[b.id,b])).values()];
+ host.hidden=!all.length;if(!all.length)return;
+ host.append(make('h2','Buffs ativos'));
+ for(const b of all){const own=received.some(x=>x.id===b.id),source=b.caster===onlineRecord?.id,item=make('article',undefined,'buff-card'),info=make('div');
+  info.append(make('strong',b.name),make('p',(own?'Recebido de '+b.caster_name:'Conjurado em '+b.targets.length+' alvo(s)')+' · '+b.duration,'sub'),make('p',buffLabels(b)||b.note,'buff-value'));if(own&&buffLabels(b))info.append(make('p',b.note,'sub'));
+  const remove=btn(source?'Retirar buff':'Retirar de mim',async()=>{if(!confirm('Encerrar este efeito '+(source?'em todos os alvos?':'em sua ficha?')))return;remove.disabled=true;const ok=await boardAction('andares_buff_remove',{p_buff:b.id,p_target:source?null:onlineRecord.id});if(!ok){remove.disabled=false;$('status').textContent=$('boardStatus').textContent||'Não foi possível retirar o buff.'}},'buff-remove');item.append(info,remove);host.append(item)
+ }
+}
+function applyBuffSnapshot(data){
+ const before=JSON.stringify(activeBuffs),shared=Array.isArray(data?.buffs);if(shared)activeBuffs=data.buffs;
+ buffsShared=shared||buffsShared;
+ if(before!==JSON.stringify(activeBuffs)&&hero&&onlineRecord){render();if(rollSession&&!rollSession.busy&&$('rollDialog').open)refreshRoll()}
+}
+function buffCandidates(d){return liveHeroTargets().filter(t=>d.scope==='self'?t.character_id===onlineRecord?.id:d.scope==='others'?t.character_id!==onlineRecord?.id:true)}
+function appendBuffLink(b,index){const d=buffDef(index);if(!onlineMode||!d)return;const active=ownCast(index),button=btn(active?'Buff ativo · Retirar':'Ativar buff temporário',()=>openBuffSkill(index),'buff-launch');b.append(button)}
+async function openBuffSkill(index){
+ const d=buffDef(index);if(!d||!onlineRecord)return;rememberRoomDialog('buffSkill',{index});
+ const s=hero.skills[index],b=open(s.name),status=make('p','Carregando efeitos…','sub'),list=make('div',undefined,'buff-target-list');b.append(make('p',s.effect),make('p','Duração: '+d.duration+' · encerramento manual','skill-summary'),status,list);
+ try{await refreshAttackBoard();if(!list.isConnected)return;const active=ownCast(index);
+ if(active){status.textContent='Buff ativo. Retire o efeito antes de ativar novamente.';
+  for(const id of active.targets){const t=boardRows.find(r=>r.character_id===id);const line=make('div',undefined,'buff-active-target');const h=pack.heroes.find(h=>h.id===t?.class_id);if(h)line.append(onlinePortrait(h));line.append(make('strong',t?.name||'Aliado fora do combate'));list.append(line)}
+  const remove=btn('Retirar buff de todos',async()=>{if(!confirm('Encerrar este efeito em todos os alvos?'))return;remove.disabled=true;const ok=await boardAction('andares_buff_remove',{p_buff:active.id,p_target:null});if(list.isConnected){if(ok)await openBuffSkill(index);else{status.textContent=$('boardStatus').textContent;remove.disabled=false}}},'buff-remove');b.append(remove);
+  // Hybrid counterattack remains usable for its stated duration; new activations stay blocked.
+  if(d.classId==='16'&&index===1)b.append(btn('Abrir contra-ataque',()=>openDamageSkill(index,null,true),'damage-launch'));
+  return
+ }
+ if(!buffsShared){status.textContent='Execute o SQL de buffs no Supabase.';return}
+ const targets=buffCandidates(d),chosen=new Set(d.scope==='self'?targets.map(t=>t.character_id):[]),disabled=state.level<d.level||sum(state.life)<=0;
+ status.textContent=disabled?'Habilidade ainda não liberada ou herói derrotado.':'Escolha '+(d.maxTargets===1?'um herói':'até '+d.maxTargets+' heróis')+'.';
+ const buttons=[];
+ const activate=btn('Ativar buff',async()=>{
+  if(boardBusy||!chosen.size||onlineSaving||onlinePending)return;activate.disabled=true;for(const x of buttons)x.c.disabled=true;
+  const ok=await boardAction('andares_buff_activate',{p_character:onlineRecord.id,p_skill:index,p_targets:[...chosen]});
+  if(list.isConnected){if(ok)await openBuffSkill(index);else{status.textContent=$('boardStatus').textContent||'Não foi possível ativar.';draw()}}
+ },'buff-launch');
+ function draw(){for(const {c,id} of buttons){c.setAttribute('aria-pressed',String(chosen.has(id)));c.disabled=disabled||(!chosen.has(id)&&chosen.size>=d.maxTargets)}activate.disabled=disabled||!chosen.size}
+ for(const t of targets){const h=pack.heroes.find(h=>h.id===t.class_id),c=btn('',()=>{if(chosen.has(t.character_id))chosen.delete(t.character_id);else if(chosen.size<d.maxTargets)chosen.add(t.character_id);draw()},'shield-target-card buff-target-card'),info=make('span',undefined,'shield-target-info');if(h)c.append(onlinePortrait(h));info.append(make('strong',t.name+(t.mine?' (você)':'')),make('span',t.token+' · '+t.hp+'/'+t.hp_max+' PV','sub'));c.append(info);list.append(c);buttons.push({c,id:t.character_id})}
+ b.append(activate,make('p','Ative somente quando a condição da habilidade for cumprida. Alcance, Mana, proteção restante, efeitos especiais e duração são controlados pela mesa.','dialog-note'));if(d.kind==='shield')b.append(btn('Abrir Grid de proteção',()=>openShieldSkill(index,true),'shield-launch'));if(d.kind==='damage')b.append(btn('Abrir Grid de ataque',()=>openDamageSkill(index,null,true),'damage-launch'));draw()
+ }catch(e){if(list.isConnected)status.textContent=window.EdenRooms.message(e)}
+}
+
 /* Online protection: actual living party members, with persistent shield grids. */
 function shieldTargets(index){
  const s=hero?.skills[index];if(s?.kind!=='shield'||!onlineRecord)return [];
@@ -114,15 +166,16 @@ function shieldTargets(index){
 function shieldGain(pattern,t,anchor,rotation){
  let added=0;for(const [i,v] of attackPlacement(pattern,anchor,rotation)){if(t.hero_max[i])added+=Math.min(9-t.hero_shield[i],v)}return added
 }
-async function openShieldSkill(index){
+async function openShieldSkill(index,fromBuff=false){
  const s=hero.skills[index];rememberRoomDialog('shieldSkill',{index});
  const b=open(s.name),status=make('p','Carregando aliados…','sub'),list=make('div',undefined,'shield-target-list');
  b.append(make('p','Nv. '+s.level+' · '+s.meta,'skill-summary'),make('p',s.effect),make('p',s.summary,'skill-summary'),makeGrid(s.cells,'shield'),legend('shield'),make('h2','Escolher quem proteger'),status,list);
  try{await refreshAttackBoard();if(!list.isConnected)return;
- const targets=shieldTargets(index),locked=state.level<s.level||sum(state.life)<=0;
- status.textContent=locked?'Habilidade não liberada ou herói derrotado.':targets.length?(s.range===0?'Esta habilidade protege apenas o próprio herói.':'Selecione um herói vivo no combate.'):'Nenhum herói disponível.';
+ const targets=shieldTargets(index),locked=state.level<s.level||sum(state.life)<=0||!!ownCast(index);
+ status.textContent=ownCast(index)?'Buff ativo. Retire-o antes de reutilizar a habilidade.':locked?'Habilidade não liberada ou herói derrotado.':targets.length?(s.range===0?'Esta habilidade protege apenas o próprio herói.':'Selecione um herói vivo no combate.'):'Nenhum herói disponível.';
  for(const t of targets){const h=pack.heroes.find(h=>h.id===t.class_id),c=btn('',()=>openShieldPlacement(index,t),'shield-target-card'),info=make('span',undefined,'shield-target-info');
   if(h)c.append(onlinePortrait(h));info.append(make('strong',t.name+(t.mine?' (você)':'')),make('span',t.token+' · '+t.hp+'/'+t.hp_max+' PV','sub'),make('span','Proteção '+sum(t.hero_shield),'shield-target-value'));c.append(info);c.disabled=locked;list.append(c)}
+ appendBuffLink(b,index);
  }catch(e){if(list.isConnected)status.textContent=window.EdenRooms.message(e)}
 }
 function openShieldPlacement(index,initial,resume=null){
@@ -131,7 +184,7 @@ function openShieldPlacement(index,initial,resume=null){
  nav.append(btn('← Escolher outro herói',()=>openShieldSkill(index)));
  const rotate=btn('Girar 90°',()=>{rotation=(rotation+1)%4;draw()}),unlock=btn('Soltar molde',()=>{locked=false;draw()});tools.append(rotate,unlock);
  const apply=btn('Aplicar proteção',async()=>{
-  if(sending||boardBusy||invalid||!locked||t.hp<=0||!shieldGain(pattern,t,anchor,rotation))return;
+  if(sending||boardBusy||invalid||!locked||t.hp<=0||ownCast(index)||!shieldGain(pattern,t,anchor,rotation))return;
   if(onlineSaving||onlinePending){feedback.textContent='Aguarde salvar sua ficha antes de aplicar proteção.';return}
   sending=true;draw();feedback.textContent='';
   try{
@@ -150,7 +203,7 @@ function openShieldPlacement(index,initial,resume=null){
   const hit=attackPlacement(pattern,anchor,rotation),gain=shieldGain(pattern,t,anchor,rotation);
   status.textContent=t.name+' · Vida '+t.hp+'/'+t.hp_max+' · Proteção '+sum(t.hero_shield);
   for(let i=0;i<81;i++){const c=cells[i];renderCell(c,t.hero_life[i],t.hero_max[i],t.hero_shield[i]);c.classList.toggle('shield-preview',hit.has(i));c.classList.toggle('shield-anchor',locked&&i===anchor);if(hit.has(i))c.append(make('span','+'+hit.get(i),'shield-impact'));c.disabled=sending||invalid||t.hp<=0}
-  apply.disabled=sending||boardBusy||invalid||!locked||!gain||t.hp<=0||state.level<s.level||sum(state.life)<=0;apply.textContent=sending?'Aplicando…':'Aplicar proteção'+(gain?' · +'+gain:'');rotate.disabled=sending||invalid||t.hp<=0;unlock.disabled=rotate.disabled||!locked;
+  apply.disabled=sending||boardBusy||invalid||!locked||!gain||t.hp<=0||state.level<s.level||sum(state.life)<=0||!!ownCast(index);apply.textContent=sending?'Aplicando…':'Aplicar proteção'+(gain?' · +'+gain:'');rotate.disabled=sending||invalid||t.hp<=0;unlock.disabled=rotate.disabled||!locked;
  }
  b.append(nav,status,make('p','Posicione o molde. Clique ou toque para fixar; toque novamente para soltar.','dialog-note'),tools,g,legend('shield',true),apply,feedback,make('p','A proteção é somada somente às casas de vida, até 9 por casa. Cada confirmação protege um alvo. Alcance, Mana, quantidade de alvos, duração e efeitos especiais continuam sob controle da mesa.','dialog-note'));draw()
 }
@@ -168,7 +221,7 @@ async function openMonsterTargets(token,instance){
  b.append(btn('← Voltar à ficha',()=>{const a=masterAttacker(token,instance);if(a)monsterDetail(monsterById(a.monster_id),a.token);else $('dialog').close()}),status,list);
  try{await refreshAttackBoard();if(!list.isConnected)return;const a=masterAttacker(token,instance);if(!a){status.textContent='Este monstro foi derrotado ou removido.';return}const m=monsterById(a.monster_id);$('dialogTitle').textContent=m.attack.name+' · '+a.token;
  const targets=liveHeroTargets();status.textContent=targets.length?'Selecione um herói vivo no combate.':'Nenhum herói vivo disponível.';
- for(const t of targets){const c=btn('',()=>openMonsterPlacement(a,t),'attack-target-card'),h=pack.heroes.find(h=>h.id===t.class_id),info=make('span');info.append(make('strong',t.token+' · '+t.name),make('span',t.hp+' / '+t.hp_max+' PV · Guarda '+t.hero_guard,'sub'));if(h)c.append(onlinePortrait(h));c.append(info);list.append(c)}
+ for(const t of targets){const c=btn('',()=>openMonsterPlacement(a,t),'attack-target-card'),h=pack.heroes.find(h=>h.id===t.class_id),info=make('span');info.append(make('strong',t.token+' · '+t.name),make('span',t.hp+' / '+t.hp_max+' PV · Guarda '+(Number(t.hero_guard||0)+buffTotals(t.character_id).guard),'sub'));if(h)c.append(onlinePortrait(h));c.append(info);list.append(c)}
  }catch(e){if(list.isConnected)status.textContent=window.EdenRooms.message(e)}
 }
 function openMonsterPlacement(attacker,initial,resume=null){
@@ -194,7 +247,7 @@ function openMonsterPlacement(attacker,initial,resume=null){
  function draw(){
   rememberRoomDialog('monsterPlacement',{token:attacker.token,instance:attacker.monster_instance,target:t.token,character:t.character_id,anchor,rotation,locked:locked&&!sending,revision:t.hero_revision});
   const hit=attackPlacement(pattern,anchor,rotation),impact=masterAttackImpact(pattern,t,anchor,rotation);
-  status.textContent=t.name+' · '+t.hp+' / '+t.hp_max+' PV · Guarda '+t.hero_guard+' · Proteção '+sum(t.hero_shield);
+  status.textContent=t.name+' · '+t.hp+' / '+t.hp_max+' PV · Guarda '+(Number(t.hero_guard||0)+buffTotals(t.character_id).guard)+' · Proteção '+sum(t.hero_shield);
   for(let i=0;i<81;i++){const c=cells[i];renderCell(c,t.hero_life[i],t.hero_max[i],t.hero_shield[i]);c.classList.toggle('attack-preview',hit.has(i));if(hit.has(i))c.append(make('span','−'+hit.get(i),'attack-impact'));c.classList.toggle('attack-anchor',locked&&i===anchor);c.disabled=sending||invalid||t.hp<=0}
   apply.disabled=sending||boardBusy||invalid||!locked||t.hp<=0||!(impact.life+impact.shield);apply.textContent=sending?'Aplicando…':'Confirmar dano'+(impact.life+impact.shield?' · '+impact.life+' PV'+(impact.shield?' / '+impact.shield+' proteção':''):'');
   rotate.disabled=sending||invalid||t.hp<=0;unlock.disabled=rotate.disabled||!locked;
@@ -216,7 +269,7 @@ function dicePose(n){const [x,y]=faceRot[n];return 'rotateX('+x+'deg) rotateY('+
 function createRollDie(white){const slot=make('div',undefined,'die-slot'+(white?(isMasterRoll()?' black-die':' white-die'):''));const view=make('div',undefined,'die-view'),cube=make('div',undefined,'die-cube');for(let n=1;n<=6;n++){const face=make('div',String(n),'die-face');face.style.transform=diceFaceTransform(n);cube.append(face)}view.append(cube);const tag=make('div',white?extraDieLabel()+' · —':'D6','die-tag');if(white)cube.children[0].textContent='?';slot.append(view,tag);slot.setAttribute('aria-label',white?extraDieName()+' não rolado':'Dado azul não rolado');cube.style.transform=dicePose(1);const d={slot,cube,tag,white,value:null};if(white){slot.setAttribute('role','button');slot.tabIndex=0;slot.title='Toque para remover este '+extraDieName();slot.setAttribute('aria-label','Remover '+extraDieName());slot.onclick=()=>removeWhite(d);slot.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();removeWhite(d)}}}return d}
 function syncRollDice(){const r=rollSession;if(!r)return;const stage=$('rollDiceStage'),count=2+r.pending;while(r.dice.length<count){const d=createRollDie(r.dice.length>=2);r.dice.push(d);stage.append(d.slot)}while(r.dice.length>count)r.dice.pop().slot.remove();stage.dataset.count=String(count)}
 async function animateRollDie(d,n,index){d.cube.children[0].textContent='1';d.value=n;d.tag.textContent=d.white?extraDieLabel():'D6';const [x,y]=faceRot[n];const final=dicePose(n),fast=window.matchMedia('(prefers-reduced-motion: reduce)').matches;d.cube.style.transform=final;let animation;if(!fast&&d.cube.animate){animation=d.cube.animate([{transform:'rotateX(0deg) rotateY(0deg) translateY(0px)',offset:0},{transform:'rotateX(380deg) rotateY(270deg) translateY(-15px)',offset:.38},{transform:'rotateX(685deg) rotateY(560deg) translateY(5px)',offset:.72},{transform:'rotateX('+(720+x)+'deg) rotateY('+(720+y)+'deg) translateY(0px)',offset:1}],{duration:1350+index*85,easing:'cubic-bezier(.2,.7,.24,1)',fill:'none'});try{await animation.finished}catch{}}d.tag.textContent=(d.white?extraDieLabel():'D6')+' · '+n;d.slot.setAttribute('aria-label',(d.white?'Remover '+extraDieName():'Dado azul')+': '+n)}
-function rollValues(r){const base=r.base?sum(r.base):0,white=sum(r.whites.filter(Number.isInteger)),attr=$('rollAttr').value,bonus=attr?Number(rollActorStats()[attr]||0):0,total=base+white+bonus,raw=$('rollGuard').value,guard=raw===''?null:clamp(raw,1,999);return {base,white,bonus,total,guard}}
+function rollValues(r){const base=r.base?sum(r.base):0,white=sum(r.whites.filter(Number.isInteger)),attr=$('rollAttr').value,bonus=attr?Number(rollActorStats()[attr]||0):0,buff=r.isAttack&&!r.master?buffTotals(onlineRecord?.id).attack:0,total=base+white+bonus+buff,raw=$('rollGuard').value,guard=raw===''?null:clamp(raw,1,999);return {base,white,bonus,buff,total,guard}}
 
 function refreshRoll(){const r=rollSession;if(!r)return;const v=rollValues(r),ready=!!r.base&&!r.busy,unrolled=r.pending-r.whites.filter(Number.isInteger).length;
 $('rollReserve').textContent=(2+r.pending)+'/8 dados';
@@ -226,12 +279,12 @@ $('rollStart').hidden=!!r.base;$('rollStart').disabled=r.busy;
 $('rollAgain').hidden=!ready;$('rollAgain').disabled=!ready;
 $('rollGuard').disabled=r.busy;const actorSelect=$('rollDialog').querySelector('.master-roll-actor select');if(actorSelect)actorSelect.disabled=r.busy;$('rollCancel').textContent='Fechar';$('rollClose').disabled=r.busy;$('rollCancel').disabled=r.busy;
 for(const button of $('rollAttrButtons').querySelectorAll('button')){const k=button.dataset.attr;button.setAttribute('aria-pressed',String($('rollAttr').value===k));button.querySelector('strong').textContent=displayAttr(Number(rollActorStats()[k]||0));button.disabled=r.busy}
-$('rollBase').textContent=ready?r.base.join(' + ')+' = '+v.base:'—';$('rollWhite').textContent=ready?(r.whites.some(Number.isInteger)?r.whites.filter(Number.isInteger).join(' + ')+' = '+v.white:'0')+(unrolled?' · '+unrolled+' a rolar':''):'—';$('rollBonus').textContent=displayAttr(v.bonus);$('rollTotal').textContent=ready?String(v.total):'—';
+$('rollBase').textContent=ready?r.base.join(' + ')+' = '+v.base:'—';$('rollWhite').textContent=ready?(r.whites.some(Number.isInteger)?r.whites.filter(Number.isInteger).join(' + ')+' = '+v.white:'0')+(unrolled?' · '+unrolled+' a rolar':''):'—';$('rollBonus').textContent=displayAttr(v.bonus)+(v.buff?' + '+v.buff+' buff':'');$('rollTotal').textContent=ready?String(v.total):'—';
 const outcome=$('rollOutcome');outcome.className='roll-outcome';if(r.busy)outcome.textContent='Os dados estão rolando…';else if(!ready)outcome.textContent='Adicione '+(r.master?'Dados Pretos':'Dados Brancos')+', se quiser, e role os dados.';else if(unrolled)outcome.textContent='Dados novos aguardando rolagem · total anterior';else if(v.guard===null)outcome.textContent='Resultado da rolagem';else{const success=v.total>=v.guard;outcome.classList.add(success?'is-success':'is-failure');outcome.textContent=(success?'SUCESSO':'FALHA')+' · Guarda '+v.guard}}
 function newRollSession(actor=null){return {heroId:hero?.id||null,master:onlineCtx?.role==='mestre',actor,pending:0,base:null,whites:[],dice:[],busy:false}}
-function openDiceRoll(title='Teste manual',attr='',actor=null){
+function openDiceRoll(title='Teste manual',attr='',actor=null,isAttack=false){
  const master=onlineCtx?.role==='mestre';if((!master&&!hero)||$('rollDialog').open)return;
- rollSession=newRollSession(actor);$('rollTitle').textContent=title;$('rollHero').textContent=master?'Mestre · Teste de dados':hero.name+' · Nv. '+state.level;
+ rollSession=newRollSession(actor);rollSession.isAttack=!!isAttack;$('rollTitle').textContent=title;$('rollHero').textContent=master?'Mestre · Teste de dados':hero.name+' · Nv. '+state.level;
  $('rollDialog').classList.toggle('master-roll',master);$('rollPlus').textContent='+ '+extraDieName();$('rollWhite').previousElementSibling.textContent=master?'Dados pretos':'Dados brancos';$('rollDialog').querySelector('.roll-foot').textContent='Toque em um '+extraDieName()+' para removê-lo. Novos dados só rolam ao apertar Rolar.';
  const config=$('rollDialog').querySelector('.roll-config');config.querySelector('.master-roll-actor')?.remove();
  if(master){const select=make('select');select.setAttribute('aria-label','Monstro para teste de atributo');const none=make('option','Teste livre (sem atributo do monstro)');none.value='';select.append(none);
@@ -387,7 +440,7 @@ function syncOwnBoardState(){
  if(t?.own_state)adoptOwnState(onlineRecord,{revision:t.hero_revision,state:t.own_state})
 }
 
-function boardApply(data){const rows=Array.isArray(data)?data:data?.tokens;if(!Array.isArray(rows))throw Error('Tabuleiro inválido');const arena=Array.isArray(data)?boardArena:data.arena;if(arena&&(!Array.isArray(arena.walls)||!Array.isArray(arena.heroes)||!Array.isArray(arena.monsters)||!Number.isInteger(arena.chest)))throw Error('Arena inválida');if(arena?.revision!==boardArena?.revision)boardSelected=null;boardRows=rows;boardArena=arena||null;applyInitiative(data,rows);boardSignature=JSON.stringify({tokens:boardRows,arena:boardArena,initiative:initiativeOrder,initiativeShared});syncOwnBoardState();}
+function boardApply(data){const rows=Array.isArray(data)?data:data?.tokens;if(!Array.isArray(rows))throw Error('Tabuleiro inválido');const arena=Array.isArray(data)?boardArena:data.arena;if(arena&&(!Array.isArray(arena.walls)||!Array.isArray(arena.heroes)||!Array.isArray(arena.monsters)||!Number.isInteger(arena.chest)))throw Error('Arena inválida');if(arena?.revision!==boardArena?.revision)boardSelected=null;boardRows=rows;boardArena=arena||null;applyBuffSnapshot(data);applyInitiative(data,rows);boardSignature=JSON.stringify({tokens:boardRows,arena:boardArena,initiative:initiativeOrder,initiativeShared,buffs:activeBuffs});syncOwnBoardState();}
 function boardMessage(t){$('boardStatus').textContent=t||'';if($('monsterStatus'))$('monsterStatus').textContent=t||''}
 function boardCanMove(t){return onlineCtx.role==='mestre'||(t.kind==='hero'&&t.mine===true&&t.character_id===onlineRecord?.id)}
 function boardShow(tab){if(!onlineCtx)return;if(tab==='combat'&&onlineCtx.role==='jogador'&&!onlineRecord)return;boardTab=tab;const master=onlineCtx.role==='mestre';$('boardPanel').hidden=tab!=='combat';$('onlineMaster').hidden=!master||tab==='combat';$('app').hidden=master||!onlineRecord||tab==='combat';$('boardMainTab').setAttribute('aria-pressed',String(tab==='main'));$('boardCombatTab').setAttribute('aria-pressed',String(tab==='combat'));if(tab==='combat'){boardDraw();boardRefresh(true)}else if(master)drawMonsterCatalog()}
@@ -409,7 +462,7 @@ function readRoomView(){try{const raw=JSON.parse(sessionStorage.getItem(roomView
 function saveRoomView(){
  if(!onlineMode||!onlineCtx||!roomViewReady)return;
  const view={version:1,character:onlineRecord?.id||null,tab:boardTab==='combat'?'combat':'main',classes:!$('onlineClassPanel').hidden,search:$('monsterSearch').value,level:$('monsterLevel').value,encounterCount,scroll:window.scrollY,dialog:$('dialog').open&&roomDialog?{...roomDialog,scroll:$('dialog').scrollTop}:null,roll:null};
- if($('rollDialog').open&&rollSession){const r=rollSession;view.roll={actor:r.actor||null,title:$('rollTitle').textContent,attr:$('rollAttr').value,guard:$('rollGuard').value,pending:r.pending,base:r.base,whites:r.whites,scroll:$('rollDialog').scrollTop}}
+ if($('rollDialog').open&&rollSession){const r=rollSession;view.roll={actor:r.actor||null,isAttack:!!r.isAttack,title:$('rollTitle').textContent,attr:$('rollAttr').value,guard:$('rollGuard').value,pending:r.pending,base:r.base,whites:r.whites,scroll:$('rollDialog').scrollTop}}
  try{sessionStorage.setItem(roomViewKey(),JSON.stringify(view))}catch{}
 }
 function rememberRoomDialog(kind,details={}){roomDialog={kind,...details}}
@@ -422,7 +475,7 @@ function restoreRoomScroll(saved){
 function restoreRoomRoll(r){
  if(!r||(!hero&&onlineCtx?.role!=='mestre'))return;
  const attr=['cor','agi','ins','esp'].includes(r.attr)?r.attr:'';
- openDiceRoll(typeof r.title==='string'?r.title:'Teste manual',attr,r.actor||null);
+ openDiceRoll(typeof r.title==='string'?r.title:'Teste manual',attr,r.actor||null,!!r.isAttack);
  const session=rollSession;if(!session)return;
  session.pending=clamp(r.pending,0,6);$('rollGuard').value=r.guard===''?'':String(clamp(r.guard,1,999));
  const validDie=v=>Number.isInteger(v)&&v>=1&&v<=6;
@@ -443,7 +496,8 @@ async function restoreRoomDetails(saved){
   const validSkill=Number.isInteger(d.index)&&d.index>=0&&d.index<hero.skills.length;
   if(d.kind==='life'){modalMode=['damage','heal','shield','unshield','maxplus','maxminus'].includes(d.mode)?d.mode:'damage';lifeModal()}
   else if(d.kind==='number'&&Object.hasOwn(fieldNames,d.field))editNumber(d.field);
-  else if(d.kind==='skill'&&validSkill)openSkill(d.index,d);
+  else if(d.kind==='buffSkill'&&validSkill&&buffDef(d.index))await openBuffSkill(d.index);
+  else if(d.kind==='skill'&&validSkill){if(hero.skills[d.index].kind==='damage')openDamageSkill(d.index,d);else openSkill(d.index,d)}
   else if(d.kind==='shieldSkill'&&validSkill&&hero.skills[d.index].kind==='shield')await openShieldSkill(d.index);
   else if(d.kind==='shieldPlacement'&&validSkill&&hero.skills[d.index].kind==='shield'){try{await refreshAttackBoard();const t=shieldTargets(d.index).find(t=>t.token===d.target&&t.character_id===d.character);if(t)openShieldPlacement(d.index,t,d);else await openShieldSkill(d.index)}catch{await openShieldSkill(d.index)}}
   else if(d.kind==='targets'&&validSkill&&hero.skills[d.index].kind==='damage')await openDamageTargets(d.index);
