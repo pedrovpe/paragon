@@ -147,14 +147,16 @@ async function openBuffSkill(index){
  const targets=buffCandidates(d),chosen=new Set(d.scope==='self'?targets.map(t=>t.character_id):[]),disabled=state.level<d.level||sum(state.life)<=0;
  status.textContent=disabled?'Habilidade ainda não liberada ou herói derrotado.':'Escolha '+(d.maxTargets===1?'um herói':'até '+d.maxTargets+' heróis')+'.';
  const buttons=[];
- const activate=btn('Ativar buff',async()=>{
-  if(boardBusy||!chosen.size||onlineSaving||onlinePending)return;activate.disabled=true;for(const x of buttons)x.c.disabled=true;
+ const activate=btn(d.kind==='shield'?'Ativar proteção':'Ativar buff',async()=>{
+  if(boardBusy||!chosen.size||onlineSaving||onlinePending)return;
+  if(d.kind==='shield'){const selected=targets.filter(t=>chosen.has(t.character_id));openBuffShieldPlacement(index,selected,[],onlineRecord.revision);return}
+  activate.disabled=true;for(const x of buttons)x.c.disabled=true;
   const ok=await boardAction('andares_buff_activate',{p_character:onlineRecord.id,p_skill:index,p_targets:[...chosen]});
   if(list.isConnected){if(ok)await openBuffSkill(index);else{status.textContent=$('boardStatus').textContent||'Não foi possível ativar.';draw()}}
- },'buff-launch');
+ },d.kind==='shield'?'shield-launch':'buff-launch');
  function draw(){for(const {c,id} of buttons){c.setAttribute('aria-pressed',String(chosen.has(id)));c.disabled=disabled||(!chosen.has(id)&&chosen.size>=d.maxTargets)}activate.disabled=disabled||!chosen.size}
  for(const t of targets){const h=pack.heroes.find(h=>h.id===t.class_id),c=btn('',()=>{if(chosen.has(t.character_id))chosen.delete(t.character_id);else if(chosen.size<d.maxTargets)chosen.add(t.character_id);draw()},'shield-target-card buff-target-card'),info=make('span',undefined,'shield-target-info');if(h)c.append(onlinePortrait(h));info.append(make('strong',t.name+(t.mine?' (você)':'')),make('span',t.token+' · '+t.hp+'/'+t.hp_max+' PV','sub'));c.append(info);list.append(c);buttons.push({c,id:t.character_id})}
- b.append(activate,make('p','Ative somente quando a condição da habilidade for cumprida. Alcance, Mana, proteção restante, efeitos especiais e duração são controlados pela mesa.','dialog-note'));if(d.kind==='shield')b.append(btn('Abrir Grid de proteção',()=>openShieldSkill(index,true),'shield-launch'));if(d.kind==='damage')b.append(btn('Abrir Grid de ataque',()=>openDamageSkill(index,null,true),'damage-launch'));draw()
+ b.append(activate,make('p',d.kind==='shield'?'Posicione a proteção nos alvos escolhidos. O buff será ativado automaticamente ao confirmar. Duração, Mana, alcance e efeitos especiais continuam sob controle da mesa.':'Ative somente quando a condição da habilidade for cumprida. Alcance, Mana, proteção restante, efeitos especiais e duração são controlados pela mesa.','dialog-note'));if(d.kind==='damage')b.append(btn('Abrir Grid de ataque',()=>openDamageSkill(index,null,true),'damage-launch'));draw()
  }catch(e){if(list.isConnected)status.textContent=window.EdenRooms.message(e)}
 }
 
@@ -167,6 +169,7 @@ function shieldGain(pattern,t,anchor,rotation){
  let added=0;for(const [i,v] of attackPlacement(pattern,anchor,rotation)){if(t.hero_max[i])added+=Math.min(9-t.hero_shield[i],v)}return added
 }
 async function openShieldSkill(index,fromBuff=false){
+ if(buffDef(index)?.kind==='shield'){return openBuffSkill(index)}
  const s=hero.skills[index];rememberRoomDialog('shieldSkill',{index});
  const b=open(s.name),status=make('p','Carregando aliados…','sub'),list=make('div',undefined,'shield-target-list');
  b.append(make('p','Nv. '+s.level+' · '+s.meta,'skill-summary'),make('p',s.effect),make('p',s.summary,'skill-summary'),makeGrid(s.cells,'shield'),legend('shield'),make('h2','Escolher quem proteger'),status,list);
@@ -179,6 +182,7 @@ async function openShieldSkill(index,fromBuff=false){
  }catch(e){if(list.isConnected)status.textContent=window.EdenRooms.message(e)}
 }
 function openShieldPlacement(index,initial,resume=null){
+ if(buffDef(index)?.kind==='shield'){return openBuffSkill(index)}
  const s=hero.skills[index],pattern=s.cells;let t=initial,anchor=clamp(resume?.anchor??40,0,80),rotation=clamp(resume?.rotation??0,0,3),locked=!!resume?.locked&&resume?.revision===initial.hero_revision,sending=false,invalid=false;
  const b=open(s.name+' · '+t.name),nav=make('div',undefined,'controls'),status=make('p','','skill-summary'),tools=make('div',undefined,'controls'),g=make('div',undefined,'modal-grid shield-target-grid'),feedback=make('p','','dialog-note');
  nav.append(btn('← Escolher outro herói',()=>openShieldSkill(index)));
@@ -206,6 +210,57 @@ function openShieldPlacement(index,initial,resume=null){
   apply.disabled=sending||boardBusy||invalid||!locked||!gain||t.hp<=0||state.level<s.level||sum(state.life)<=0||!!ownCast(index);apply.textContent=sending?'Aplicando…':'Aplicar proteção'+(gain?' · +'+gain:'');rotate.disabled=sending||invalid||t.hp<=0;unlock.disabled=rotate.disabled||!locked;
  }
  b.append(nav,status,make('p','Posicione o molde. Clique ou toque para fixar; toque novamente para soltar.','dialog-note'),tools,g,legend('shield',true),apply,feedback,make('p','A proteção é somada somente às casas de vida, até 9 por casa. Cada confirmação protege um alvo. Alcance, Mana, quantidade de alvos, duração e efeitos especiais continuam sob controle da mesa.','dialog-note'));draw()
+}
+
+
+/* Mixed shield + buff skills: prepare each target's mold, then apply the whole cast atomically. */
+function buffShieldPlanValid(index,selected,placements,actorRevision){
+ const d=buffDef(index);
+ if(d?.kind!=='shield'||!onlineRecord||onlineRecord.revision!==actorRevision||ownCast(index)||!Array.isArray(selected)||!Array.isArray(placements)||!selected.length||selected.length>d.maxTargets||placements.length>=selected.length)return false;
+ const allowed=new Map(buffCandidates(d).map(t=>[t.character_id,t]));
+ if(new Set(selected.map(t=>t.character_id)).size!==selected.length)return false;
+ if(selected.some(t=>{const latest=allowed.get(t.character_id);return !latest||latest.token!==t.token||latest.hero_revision!==t.hero_revision}))return false;
+ return placements.every((p,i)=>p.character===selected[i].character_id&&p.token===selected[i].token&&p.revision===selected[i].hero_revision&&Number.isInteger(p.anchor)&&p.anchor>=0&&p.anchor<81&&Number.isInteger(p.rotation)&&p.rotation>=0&&p.rotation<4&&shieldGain(hero.skills[index].cells,selected[i],p.anchor,p.rotation)>0)
+}
+function openBuffShieldPlacement(index,selected,placements=[],actorRevision=onlineRecord?.revision,resume=null){
+ if(!buffShieldPlanValid(index,selected,placements,actorRevision)){openBuffSkill(index);return}
+ const s=hero.skills[index],t=selected[placements.length],pattern=s.cells,final=placements.length===selected.length-1;
+ let anchor=clamp(resume?.anchor??40,0,80),rotation=clamp(resume?.rotation??0,0,3),locked=!!resume?.locked,sending=false;
+ const b=open(s.name+' · '+t.name),nav=make('div',undefined,'controls'),status=make('p','','skill-summary'),tools=make('div',undefined,'controls'),g=make('div',undefined,'modal-grid shield-target-grid'),feedback=make('p','','dialog-note');
+ nav.append(btn('← Escolher alvos novamente',()=>openBuffSkill(index)));
+ if(placements.length)nav.append(btn('← Alvo anterior',()=>{const p=placements[placements.length-1];openBuffShieldPlacement(index,selected,placements.slice(0,-1),actorRevision,{anchor:p.anchor,rotation:p.rotation,locked:true})}));
+ const rotate=btn('Girar 90°',()=>{rotation=(rotation+1)%4;draw()}),unlock=btn('Soltar molde',()=>{locked=false;draw()});tools.append(rotate,unlock);
+ const apply=btn('Aplicar proteção',async()=>{
+  if(sending||boardBusy||!locked||!shieldGain(pattern,t,anchor,rotation)||ownCast(index))return;
+  if(onlineSaving||onlinePending){feedback.textContent='Aguarde salvar a ficha antes de confirmar.';return}
+  if(!buffShieldPlanValid(index,selected,placements,actorRevision)){feedback.textContent='Uma ficha mudou. Escolha os alvos novamente para atualizar os Grids.';return}
+  const next=[...placements,{character:t.character_id,token:t.token,revision:t.hero_revision,anchor,rotation}];
+  if(!final){openBuffShieldPlacement(index,selected,next,actorRevision);return}
+  sending=true;draw();
+  try{
+   const ok=await boardAction('andares_shield_buff_apply',{p_character:onlineRecord.id,p_skill:index,p_actor_revision:actorRevision,p_placements:next});
+   if(!g.isConnected||!$('dialog').open)return;
+   if(ok&&ownCast(index)){await openBuffSkill(index);return}
+   feedback.textContent=ok?'Não foi possível confirmar o buff no servidor. Reabra a habilidade.':(lastBoardError||$('boardStatus').textContent||'Não foi possível aplicar a proteção e o buff. Confira se o SQL atualizado foi executado.');
+   locked=false;
+  }finally{sending=false;if(g.isConnected)draw()}
+ },'primary shield-launch');
+ const cells=[];for(let i=0;i<81;i++){const c=btn('',()=>{if(sending)return;anchor=i;locked=!locked;draw()},'cell');c.onpointerenter=e=>{if(e.pointerType==='mouse'&&!locked&&!sending){anchor=i;draw()}};c.setAttribute('aria-label','Posicionar proteção na casa '+(i+1));g.append(c);cells.push(c)}
+ function draw(){
+  rememberRoomDialog('buffShieldPlacement',{index,selected:selected.map(r=>({character:r.character_id,token:r.token,revision:r.hero_revision})),placements,actorRevision,anchor,rotation,locked:locked&&!sending});
+  const hit=attackPlacement(pattern,anchor,rotation),gain=shieldGain(pattern,t,anchor,rotation);
+  status.textContent='Alvo '+(placements.length+1)+'/'+selected.length+' · '+t.name+' · Vida '+t.hp+'/'+t.hp_max+' · Proteção '+sum(t.hero_shield);
+  for(let i=0;i<81;i++){const c=cells[i];renderCell(c,t.hero_life[i],t.hero_max[i],t.hero_shield[i]);c.classList.toggle('shield-preview',hit.has(i));c.classList.toggle('shield-anchor',locked&&i===anchor);if(hit.has(i))c.append(make('span','+'+hit.get(i),'shield-impact'));c.disabled=sending}
+  apply.disabled=sending||boardBusy||!locked||!gain||!!ownCast(index);apply.textContent=sending?'Aplicando…':(final?'Aplicar proteção e ativar buff':'Confirmar molde e próximo aliado')+(gain?' · +'+gain:'');rotate.disabled=sending;unlock.disabled=sending||!locked;
+ }
+ b.append(nav,status,make('p','Posicione o molde e clique ou toque para fixar. A proteção e o buff serão aplicados juntos após o último alvo.','dialog-note'),tools,g,legend('shield',true),apply,feedback);draw()
+}
+async function restoreBuffShieldPlacement(d){
+ try{await refreshAttackBoard();const def=buffDef(d.index);if(ownCast(d.index)||def?.kind!=='shield'||!Array.isArray(d.selected)||!Array.isArray(d.placements))return openBuffSkill(d.index);
+ const candidates=buffCandidates(def),selected=d.selected.map(p=>candidates.find(t=>t.character_id===p.character&&t.token===p.token&&t.hero_revision===p.revision));
+ if(selected.some(t=>!t)||!buffShieldPlanValid(d.index,selected,d.placements,d.actorRevision))return openBuffSkill(d.index);
+ openBuffShieldPlacement(d.index,selected,d.placements,d.actorRevision,d)
+ }catch{openBuffSkill(d.index)}
 }
 
 /* Master attacks use the same 9x9 rotation, placement and confirmation flow. */
@@ -539,6 +594,7 @@ async function restoreRoomDetails(saved){
   if(d.kind==='life'){modalMode=['damage','heal','shield','unshield','maxplus','maxminus'].includes(d.mode)?d.mode:'damage';lifeModal()}
   else if(d.kind==='number'&&Object.hasOwn(fieldNames,d.field))editNumber(d.field);
   else if(d.kind==='buffSkill'&&validSkill&&buffDef(d.index))await openBuffSkill(d.index);
+  else if(d.kind==='buffShieldPlacement'&&validSkill&&buffDef(d.index)?.kind==='shield')await restoreBuffShieldPlacement(d);
   else if(d.kind==='skill'&&validSkill){if(hero.skills[d.index].kind==='damage')openDamageSkill(d.index,d);else openSkill(d.index,d)}
   else if(d.kind==='shieldSkill'&&validSkill&&hero.skills[d.index].kind==='shield')await openShieldSkill(d.index);
   else if(d.kind==='shieldPlacement'&&validSkill&&hero.skills[d.index].kind==='shield'){try{await refreshAttackBoard();const t=shieldTargets(d.index).find(t=>t.token===d.target&&t.character_id===d.character);if(t)openShieldPlacement(d.index,t,d);else await openShieldSkill(d.index)}catch{await openShieldSkill(d.index)}}
