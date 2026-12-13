@@ -670,7 +670,7 @@ const inventoryCard=id=>window.AndaresWeapons?.cards.find(c=>c.id===id);
 const inventoryName=id=>inventoryCard(id)?.name||'Carta '+id;
 const inventoryHost=()=>document.querySelector('.equipment-sheet');
 function inventoryClear(){
- const host=inventoryHost();host?.querySelectorAll('.inventory-card-slot,.inventory-notices').forEach(e=>e.remove());inventorySignature='';
+ const host=inventoryHost();host?.querySelectorAll('.inventory-card-slot').forEach(e=>e.remove());if(host?.nextElementSibling?.classList.contains('inventory-notices'))host.nextElementSibling.remove();inventorySignature='';
 }
 function inventoryFace(card){const wrap=make('span',undefined,'inventory-face');wrap.innerHTML=window.AndaresWeapons.cardSVG(card);const img=make('img');img.alt=card.name;img.draggable=false;img.onload=()=>{if(img.parentNode===wrap)wrap.replaceChildren(img)};img.onerror=()=>img.remove();wrap.append(img);img.src='./andares-armas/carta-'+card.id+'.webp';return wrap}
 function inventoryRender(force=false){
@@ -685,7 +685,7 @@ function inventoryRender(force=false){
  for(const slot of ['melee','ranged'])for(const i of inventoryData.items.filter(i=>i.slot===slot).slice(1)){note.append(make('p','Compra anterior: espaço excedente. Venda ou transfira esta carta.','dialog-note'),btn(inventoryName(i.id),()=>inventoryOpen(i.id)))}
  for(const o of inventoryData.offers){const incoming=o.recipient===onlineRecord.id,box=make('div',undefined,'inventory-offer');box.append(make('strong',incoming?'Proposta de '+o.name:'Proposta enviada a '+o.name),make('p',inventoryName(o.offered)+' ↔ '+inventoryName(o.requested)));
   if(incoming)box.append(btn('Aceitar troca',()=>inventoryReply(o,true),'primary'),btn('Recusar',()=>inventoryReply(o,false)));else box.append(btn('Cancelar proposta',()=>inventoryReply(o,false)));note.append(box)}
- if(note.children.length)host.append(note);
+ if(note.children.length)host.after(note);
 }
 async function inventoryRefresh(force=false){
  if(!onlineMode||!onlineCtx||!onlineRecord||!inventoryHost()||$('app').hidden)return;
@@ -693,7 +693,7 @@ async function inventoryRefresh(force=false){
  if(inventoryBusy||inventoryRead)return;const stamp=inventoryEpoch;
  const job={};inventoryRead=job;
  try{const data=await onlineRPC('andares_inventory_read',{p_character:id});if(stamp!==inventoryEpoch||onlineRecord?.id!==id)return;if(!Array.isArray(data?.items)||!Array.isArray(data?.offers)||!Array.isArray(data?.players))throw Error('Inventário inválido');inventoryData=data;inventoryRender(force)}
- catch(e){if(stamp===inventoryEpoch&&onlineRecord?.id===id){inventoryData=null;inventoryClear();const host=inventoryHost(),note=make('div',undefined,'inventory-notices');note.append(make('p',['PGRST202','42883'].includes(e?.code)?'Inventário: execute andares-inventario-supabase.sql no Supabase.':window.EdenRooms.message(e),'dialog-note'));host.append(note)}}
+ catch(e){if(stamp===inventoryEpoch&&onlineRecord?.id===id){inventoryData=null;inventoryClear();const host=inventoryHost(),note=make('div',undefined,'inventory-notices');note.append(make('p',['PGRST202','42883'].includes(e?.code)?'Inventário: execute andares-inventario-supabase.sql no Supabase.':window.EdenRooms.message(e),'dialog-note'));host.after(note)}}
  finally{if(inventoryRead===job)inventoryRead=null}
 }
 async function inventoryAction(fn,args,status){
