@@ -24,7 +24,16 @@ window.AndaresShop=function({rpc,isMaster,open,remember}){
  function back(){const e=make('div',undefined,'shop-card-face shop-back');e.append(logo(),make('span','VERSO','shop-card-caption'));return e}
  function face(id){const c=cards().find(x=>x.id===id),e=make('div',undefined,'shop-card-face shop-front');
   if(!c)return back();
-  if(category==='weapons'){e.classList.add('shop-weapon-face');e.innerHTML=window.AndaresWeapons.cardSVG(c);return e}
+  if(category==='weapons'){
+   e.classList.add('shop-weapon-face');
+   e.innerHTML=window.AndaresWeapons.cardSVG(c);
+   const img=make('img',undefined,'shop-weapon-hd');
+   img.alt=c.name;img.draggable=false;img.decoding='async';
+   img.onload=()=>{if(img.parentNode===e){e.replaceChildren(img);e.classList.add('shop-weapon-hd-ready')}};
+   img.onerror=()=>img.remove();
+   e.append(img);img.src='./andares-armas/carta-'+c.id+'.webp';
+   return e
+  }
   e.append(make('span',c.type,'shop-card-type'),make('div',undefined,'shop-card-art'),make('strong',c.name),make('p',c.description),make('small','DEMONSTRAÇÃO · '+String(id).padStart(2,'0')));e.querySelector('.shop-card-art').append(logo());return e}
  function zoom(id){if(!data?.slots.includes(id))return;modal={kind:'shopCard',id};remember('shopCard',{id,category});const b=open(cards().find(x=>x.id===id)?.name||'Carta','shop-card-only');const wrap=make('div',undefined,'shop-zoom');wrap.append(face(id));b.append(wrap)}
  function deckList(){if(!isMaster()||!Array.isArray(data?.deck))return;modal={kind:'shopDeck'};remember('shopDeck',{category});const b=open('Baralho · '+data.deck.length+' cartas');b.append(make('p','Ordem atual — a primeira carta é o topo do baralho.','dialog-note'));

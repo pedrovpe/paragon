@@ -357,3 +357,7 @@ button.dice-launch{background:linear-gradient(145deg,#234c85,#142b50);border-col
 .shop-weapon-face>svg{width:100%;height:100%;display:block}
 #dialog.shop-card-only:has(.shop-weapon-face){width:min(98vw,510px)}
 #dialog.shop-card-only .shop-zoom:has(.shop-weapon-face){width:min(100%,470px,calc(66dvh - 32px))}
+
+/* Exportações integrais do PDF em 1260 × 1760, sem distorção. */
+.shop-weapon-face>.shop-weapon-hd{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;opacity:0;pointer-events:none}
+.shop-weapon-face.shop-weapon-hd-ready>.shop-weapon-hd{opacity:1}
