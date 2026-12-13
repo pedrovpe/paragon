@@ -176,3 +176,26 @@ button.dice-launch{background:linear-gradient(145deg,#234c85,#142b50);border-col
 .online-char-text .online-mana,.online-char-text .online-mana span{color:#83c9ff}
 .online-char-card{padding:11px;gap:14px}
 @media(max-width:600px){.online-portrait{width:76px}.online-char-card{padding:9px;gap:12px}.online-char-text strong{font-size:19px}.online-char-text .online-char-stats{gap:4px 10px}}
+
+/* Andares shared combat board */
+.board-tabs{justify-content:center;gap:8px;margin:14px 0 18px}
+.board-tabs button{flex:1;max-width:220px;border-color:#546985}
+.board-tabs button[aria-pressed="true"]{border-color:#d2ad66;color:#f8d795;background:linear-gradient(#54432a,#2b2630)}
+.board-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:10px auto;max-width:620px}.board-heading h1{margin:0}.board-heading span{font-size:12px;color:#c7d3e2}
+.board-controls{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:10px auto;max-width:620px}
+.board-monster-control{border-color:#b85d5d;color:#ffd1cf;background:#49272b;font-size:12px;padding:7px 13px}
+#boardStatus{max-width:620px;margin:8px auto;text-align:center;color:#e8c78b;min-height:0}
+#boardStatus:empty{display:none}
+.combat-board{width:min(100%,620px);aspect-ratio:1;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:repeat(9,minmax(0,1fr));gap:1px;margin:12px auto;background:#52565b;border:2px solid #777b80;border-radius:4px;overflow:hidden;box-shadow:0 8px 26px #0005}
+.combat-board .board-cell{display:grid;place-items:center;position:relative;min-width:0;min-height:0;width:100%;height:100%;padding:0;border:0;border-radius:0;background:linear-gradient(135deg,#a2a3a2,#96999a);touch-action:manipulation;cursor:pointer}
+.combat-board .board-cell:nth-child(even){background:linear-gradient(135deg,#a8a9a8,#9c9e9d)}
+.combat-board .board-cell:hover{filter:brightness(1.08)}
+.combat-board .board-cell.board-destination{box-shadow:inset 0 0 0 1px #e8bc6e55}
+.combat-board .board-cell.board-selected{box-shadow:inset 0 0 0 3px #ffe8a0;background:#b4a58d}
+.board-token{position:relative;display:grid;place-items:center;width:83%;aspect-ratio:1;border-radius:50%;border:clamp(2px,.45vw,4px) solid;overflow:hidden;box-shadow:0 2px 5px #0007;pointer-events:none;container-type:inline-size}
+.board-hero{border-color:#ee913d;background:#fff}.board-monster{border-color:#fa6b67;background:radial-gradient(circle at 35% 25%,#ae4848,#74242e 70%,#45131b)}
+.board-token img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.board-token-label{position:relative;color:#fff;font:700 clamp(10px,4vw,19px)/1 system-ui,sans-serif;text-shadow:0 1px 2px #000}
+.board-hero .board-token-label{align-self:end;margin-bottom:0;background:#713b17e8;padding:2px 4px;width:100%;text-align:center;font-size:clamp(8px,2vw,12px)}
+#boardHint{text-align:center;max-width:620px;margin:10px auto}
+@media(max-width:500px){.combat-board{gap:1px}.board-token{width:86%;border-width:2px}.board-hero .board-token-label{padding:1px 0;font-size:9px}.board-monster .board-token-label{font-size:12px}}
