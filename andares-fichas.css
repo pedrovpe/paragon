@@ -371,3 +371,14 @@ button.dice-launch{background:linear-gradient(145deg,#234c85,#142b50);border-col
 .essences-counter strong{min-width:36px;padding:2px 7px;text-align:center;font-size:17px;line-height:1.25;font-variant-numeric:tabular-nums;font-family:Georgia,serif;color:#fff;background:#392f48}
 .essences-edit{font-size:13px;color:#746748}
 @media(max-width:460px){.sheet-essences{padding:5px 3.2%}.essences-counter{min-height:36px;gap:7px;padding:3px 7px}.essences-label{font-size:10px}.essences-counter strong{font-size:15px}}
+
+/* Compra abaixo da carta ampliada, mantendo a moldura transparente. */
+.shop-purchase{width:min(100%,470px);margin:8px auto 0;display:grid;gap:5px;color:#f7faff;text-align:center}
+.shop-purchase-label{display:grid;gap:4px;font-size:12px;color:#e6bf70;text-align:left}
+.shop-purchase-label select{width:100%;min-width:0;font-size:13px;padding:7px;background:#132641}
+.shop-purchase-balance,.shop-purchase-message{margin:0;font-size:12px;line-height:1.35;color:#f4d89b;overflow-wrap:anywhere}
+.shop-purchase-message{color:#ffb6b6}.shop-purchase-message:empty{display:none}
+.shop-buy{width:100%;font-weight:700;padding:9px 12px}
+#dialog.shop-card-only:has(.shop-purchase){max-height:96dvh;overflow:auto;padding-bottom:8px;scrollbar-width:thin}
+#dialog.shop-card-only:has(.shop-purchase) .shop-zoom{width:min(100%,470px,calc(62dvh - 78px))}
+@media(max-width:460px){#dialog.shop-card-only:has(.shop-purchase) .shop-zoom{width:min(100%,420px,calc(64dvh - 60px))}}
