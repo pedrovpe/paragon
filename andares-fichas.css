@@ -268,3 +268,30 @@ button.dice-launch{background:linear-gradient(145deg,#234c85,#142b50);border-col
 .monster-attack-actions{margin:8px 0;gap:4px}.monster-attack-actions button{font-size:12px;padding:7px 3px}
 .attack-target-card .online-portrait{width:62px}
 @media(max-width:460px){.master-dice-button{width:40px;height:40px}.monster-attack-actions button{font-size:11px}.attack-target-card .online-portrait{width:52px}}
+
+/* Jardim do Éden initiative component — Andares responsive placement. */
+.andares-online .initiative-panel{background:#162b47;border:1px solid #405e7f;border-radius:10px;padding:12px;margin:10px 0 14px;min-width:0}
+.andares-online .initiative-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;margin-bottom:9px}
+.andares-online .initiative-head h2{font-family:Georgia,serif;font-size:18px;color:#e6bf70;margin:0}
+.andares-online .initiative-head>span,.andares-online .initiative-empty{font-size:11px;color:#c1d0e4;margin:0}
+.andares-online .initiative-list{display:flex;gap:7px;overflow-x:auto;align-items:stretch;min-width:0;padding:2px 1px 6px;scrollbar-width:thin}
+.andares-online .initiative-chip{display:inline-flex;align-items:center;gap:6px;flex:none;max-width:280px;padding:7px 9px;border:1px solid;border-radius:7px;font-size:12px;font-weight:600;line-height:1.2}
+.andares-online .initiative-monster{background:#453821;border-color:#9b8050;color:#f1d69a}
+.andares-online .initiative-player{background:#263e49;border-color:#608fa6;color:#c7e9fa}
+.andares-online .initiative-number{font-size:10px;opacity:.8;font-variant-numeric:tabular-nums}
+.andares-online .initiative-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.andares-online .initiative-chip[draggable=true]{cursor:grab}
+.andares-online .initiative-dragging{opacity:.5;cursor:grabbing}
+.andares-online .initiative-drop{outline:2px dashed #f4dc91;outline-offset:-2px}
+.andares-online .initiative-move{display:inline-flex;gap:2px;flex:none}
+.andares-online .initiative-move button{padding:0;width:25px;height:25px;line-height:1;font-size:19px;color:inherit;border:1px solid #ffffff30;background:#0002;border-radius:5px}
+.andares-combat-layout{display:grid;grid-template-columns:minmax(0,620px) minmax(0,230px);align-items:start;justify-content:center;gap:12px;margin:12px auto}
+.andares-combat-layout .combat-board{margin:0;width:100%}
+.andares-online #andaresInitiative{margin:0;min-width:0}
+.andares-online #initiativeHint:empty{display:none}
+.andares-online .board-initiative-number,.andares-online .roster-initiative-number{display:grid;place-items:center;flex:none;width:21px;height:21px;border:1px solid;border-radius:4px;font-size:12px;font-weight:800;line-height:1;pointer-events:none;font-variant-numeric:tabular-nums}
+.andares-online .board-initiative-number{position:absolute;top:2px;left:2px;z-index:3;width:clamp(12px,2.2vw,18px);height:clamp(12px,2.2vw,18px);font-size:clamp(9px,1.6vw,11px);box-shadow:0 1px 3px #0005}
+.andares-online .initiative-monster{background:#453821;border-color:#9b8050;color:#f1d69a}
+.andares-online .initiative-player{background:#263e49;border-color:#608fa6;color:#c7e9fa}
+@media(min-width:761px){.andares-online #andaresInitiative .initiative-list{flex-direction:column;overflow:visible;padding-bottom:0;gap:6px}.andares-online #andaresInitiative .initiative-chip{width:100%;max-width:none;min-height:34px;padding:6px 7px}.andares-online #andaresInitiative .initiative-name{flex:1;white-space:normal;overflow-wrap:anywhere}.andares-online #andaresInitiative .initiative-move button{width:22px;height:24px;transform:rotate(90deg)}}
+@media(max-width:760px){.andares-combat-layout{grid-template-columns:minmax(0,1fr);gap:10px}.andares-online #andaresInitiative{padding:8px}.andares-online #andaresInitiative .initiative-list{gap:5px}.andares-online #andaresInitiative .initiative-chip{padding:5px 7px;font-size:11px;max-width:220px}.andares-online #andaresInitiative .initiative-head h2{font-size:16px}.andares-online #andaresInitiative .initiative-move button{width:28px;height:28px}}
