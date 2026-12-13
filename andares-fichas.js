@@ -8,7 +8,7 @@ async function stored(write){const d=await db();return new Promise((res,rej)=>{c
 const gridValid=a=>Array.isArray(a)&&a.length===81&&a.every(v=>Number.isInteger(v)&&v>=0&&v<=9), boxValid=a=>Array.isArray(a)&&a.length===4&&a.every(v=>Number.isFinite(v)&&v>=0&&v<=100);
 function validate(p){if(p?.version!==1||p.heroes?.length!==16)throw Error('Pacote incompatível: são necessárias as 16 fichas.');p.heroes.forEach((h,i)=>{if(h.id!==String(i+1)||h.name!==names[i]||!(/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(h.image)||h.image==='./universos/andares/fichas/'+h.id+'.webp')||!gridValid(h.life?.cells)||sum(h.life.cells)!==h.stats?.hp||!boxValid(h.life.box)||!['hp','guard','mana','cor','agi','ins','esp','level','dice','move','initiative'].every(k=>boxValid(h.boxes?.[k]))||h.skills?.length!==3||!h.skills.every(s=>gridValid(s.cells)&&boxValid(s.card)&&['damage','heal','shield','none'].includes(s.kind)))throw Error('Ficha inválida: '+names[i])});return p}
 function fresh(h){return {...h.stats,max:copy(h.life.cells),life:copy(h.life.cells),shield:empty(),manaMax:h.stats.mana,diceMax:3}}
-function normalize(h,s){let f=fresh(h);if(!s||!gridValid(s.max)||!gridValid(s.life)||!gridValid(s.shield))return f;f.diceMax=clamp(s.diceMax??3,3,6);for(const k of ['guard','mana','manaMax','cor','agi','ins','esp','level','dice','move'])f[k]=clamp(s[k]??f[k],['level','guard'].includes(k)?1:0,k==='level'?12:k==='dice'?f.diceMax:k==='mana'||k==='manaMax'?999:99);f.max=copy(s.max);f.life=s.life.map((v,i)=>Math.min(v,f.max[i]));f.shield=s.shield.map((v,i)=>f.max[i]?v:0);f.mana=Math.min(f.mana,f.manaMax);return f}
+function normalize(h,s){let f=fresh(h);if(!s||!gridValid(s.max)||!gridValid(s.life)||!gridValid(s.shield))return f;f.diceMax=clamp(s.diceMax??3,3,6);for(const k of ['guard','mana','manaMax','cor','agi','ins','esp','level','dice','move'])f[k]=clamp(s[k]??f[k],['level','guard'].includes(k)?1:0,k==='level'?12:k==='dice'?f.diceMax:k==='mana'||k==='manaMax'?999:99);f.max=copy(s.max);f.life=s.life.map((v,i)=>Math.min(v,f.max[i]));f.shield=s.shield.map((v,i)=>f.max[i]?v:0);f.mana=Math.min(f.mana,f.manaMax);f.skillGrids={};for(let i=0;i<3;i++)if(h.skills[i].kind==='damage'&&gridValid(s.skillGrids?.[i]))f.skillGrids[i]=copy(s.skillGrids[i]);return f}
 function persist(){if(onlineMode){queueOnlineSave();return}states[hero.id]=state;try{localStorage.setItem(key,JSON.stringify(states));$('status').textContent='Alterações salvas neste navegador.'}catch{$('status').textContent='Não foi possível gravar no armazenamento local.'}}
 function make(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
 function btn(text,fn,cls){const b=make('button',text,cls);b.type='button';b.onclick=fn;return b}
@@ -21,7 +21,7 @@ function hot(b,title,fn,cls='',text=''){let e=btn(text,fn,'hot '+cls);e.setAttri
 const displayAttr=v=>v>0?'+'+v:String(v), fieldNames={hp:'Vida atual',guard:'Guarda',mana:'Mana atual',cor:'COR',agi:'AGI',ins:'INS',esp:'ESP',level:'Nível',dice:'Dados Brancos',move:'Movimento'};
 function render(){if(!hero)return;$('overlay').replaceChildren();$('sheetImage').alt='Ficha de '+hero.name;$('sheetImage').src=hero.image;const vals={hp:sum(state.life),guard:state.guard,mana:state.mana};for(const k of ['hp','guard','mana'])hot(hero.boxes[k],fieldNames[k],()=>editNumber(k),'value',String(vals[k]));for(const k of ['cor','agi','ins','esp'])hot(hero.boxes[k],k.toUpperCase(),()=>editNumber(k),'value attr',displayAttr(state[k]));hot(hero.boxes.level,'Alterar nível',()=>editNumber('level'),'level','HERÓI · NV. '+state.level);hot(hero.boxes.dice,'Alterar Dados Brancos',()=>editNumber('dice'),'footer','Reserva: '+state.dice+' Dados Brancos (máx. '+state.diceMax+').');hot(hero.boxes.move,'Alterar movimento',()=>editNumber('move'),'footer','Movimento: '+state.move+' espaços.');hot(hero.boxes.initiative,'Iniciativa calculada pela AGI',()=>editNumber('agi'),'footer','Iniciativa: 2D6 + AGI ('+displayAttr(state.agi)+').');
 const grid=hot(hero.life.box,'Abrir Grid de vida',openLife,'gridhot');for(let i=0;i<81;i++){const c=make('span',undefined,'mini-cell');renderCell(c,state.life[i],state.max[i],state.shield[i],'heal',state.life[i]===hero.life.cells[i]&&state.max[i]===hero.life.cells[i]&&!state.shield[i]);grid.append(c)}
-hero.skills.forEach((s,i)=>hot(s.card,'Abrir '+s.name,()=>openSkill(i),'skill'))}
+hero.skills.forEach((s,i)=>{hot(s.card,'Abrir '+s.name,()=>openSkill(i),'skill');if(s.kind==='damage'&&gridValid(state.skillGrids?.[i])){const g=hot(s.box,'Abrir '+s.name,()=>openSkill(i),'gridhot attack-sheet-grid');for(const v of state.skillGrids[i]){const c=make('span',v>1?String(v):'','mini-cell');c.style.backgroundColor=v?color(v,'damage'):'#e7e5d8';g.append(c)}}})}
 function selectHero(id){hero=pack.heroes.find(h=>h.id===id)||pack.heroes[0];state=normalize(hero,states[hero.id]);$('heroSelect').value=hero.id;render()}
 function activate(p){pack=validate(p);$('heroSelect').replaceChildren(...pack.heroes.map(h=>{const o=make('option',h.name);o.value=h.id;return o}));$('app').hidden=false;$('importPanel').hidden=true;selectHero(hero?.id||'1')}
 function open(title){$('dialogTitle').textContent=title;$('dialogBody').replaceChildren();if(!$('dialog').open)$('dialog').showModal();return $('dialogBody')}
@@ -33,10 +33,76 @@ function lifeModal(){const b=open('Grid de vida · '+hero.name);b.append(make('p
 function makeGrid(cells,kind){const g=make('div',undefined,'modal-grid');cells.forEach(v=>{let c=make('span',undefined,'cell');renderCell(c,v,v,0,kind);g.append(c)});return g}
 function targetFor(id){if(id==='self')return state;if(id==='test'){if(!test)test={max:Array(81).fill(2),life:Array(81).fill(2),shield:empty()};return test}const h=pack.heroes.find(h=>h.id===id);if(!h)return null;states[id]=normalize(h,states[id]);return states[id]}
 function saveTarget(id){if(id==='self')finish();else if(id!=='test'){try{localStorage.setItem(key,JSON.stringify(states))}catch{}}}
-function openSkill(index){const s=hero.skills[index];let chosen=s.kind==='damage'?'test':'self',rotation=0,anchor=40;const b=open(s.name);const skillAttr=s.meta.match(/\b(COR|AGI|INS|ESP)\b/);if(skillAttr)b.append(btn('Rolar teste de '+skillAttr[1],()=>openDiceRoll(s.name,skillAttr[1].toLowerCase()),'dice-launch'));b.append(make('p','Nv. '+s.level+' · '+(s.cooldown?'Recarga: '+s.cooldown+' turnos':'1 uso por combate')+' · Alcance '+s.range+' · '+s.mana+' Mana','skill-summary'),make('p',s.meta),make('p',s.summary,'skill-summary'),make('p',s.type),make('p',s.effect));if(state.level<s.level)b.append(make('p','Habilidade ainda não liberada neste nível. A prévia e o teste manual continuam disponíveis.','warning'));if(s.kind==='none'){b.append(make('p','Esta habilidade não utiliza Grid. Seu efeito será integrado ao combate futuramente.','dialog-note'));return}b.append(makeGrid(s.cells,s.kind),legend(s.kind));b.append(make('h2',s.kind==='damage'?'Testar dano':s.kind==='heal'?'Testar cura':'Testar proteção'));b.append(make('p','Modo de teste: não há inimigos, turnos, recargas ou efeitos automáticos nesta etapa. Selecione um alvo e posicione o molde.','dialog-note'));const sel=make('select');const options=s.kind==='damage'?[['test','Inimigo de teste']]:[['self','Próprio herói'],...(onlineMode?[]:pack.heroes.filter(h=>h.id!==hero.id).map(h=>[h.id,h.name]))];for(const [v,t] of options){let o=make('option',t);o.value=v;sel.append(o)}sel.value=chosen;const stats=make('p','','skill-summary'),wrap=make('div'),row=make('div',undefined,'controls');b.append(label('Alvo',sel),stats,row,wrap,legend(s.kind,true));
+function openSkill(index){const s=hero.skills[index];if(s.kind==='damage'){openDamageSkill(index);return;}let chosen=s.kind==='damage'?'test':'self',rotation=0,anchor=40;const b=open(s.name);const skillAttr=s.meta.match(/\b(COR|AGI|INS|ESP)\b/);if(skillAttr)b.append(btn('Rolar teste de '+skillAttr[1],()=>openDiceRoll(s.name,skillAttr[1].toLowerCase()),'dice-launch'));b.append(make('p','Nv. '+s.level+' · '+(s.cooldown?'Recarga: '+s.cooldown+' turnos':'1 uso por combate')+' · Alcance '+s.range+' · '+s.mana+' Mana','skill-summary'),make('p',s.meta),make('p',s.summary,'skill-summary'),make('p',s.type),make('p',s.effect));if(state.level<s.level)b.append(make('p','Habilidade ainda não liberada neste nível. A prévia e o teste manual continuam disponíveis.','warning'));if(s.kind==='none'){b.append(make('p','Esta habilidade não utiliza Grid. Seu efeito será integrado ao combate futuramente.','dialog-note'));return}b.append(makeGrid(s.cells,s.kind),legend(s.kind));b.append(make('h2',s.kind==='heal'?'Testar cura':'Testar proteção'));b.append(make('p','Modo de teste: não há inimigos, turnos, recargas ou efeitos automáticos nesta etapa. Selecione um alvo e posicione o molde.','dialog-note'));const sel=make('select');const options=s.kind==='damage'?[['test','Inimigo de teste']]:[['self','Próprio herói'],...(onlineMode?[]:pack.heroes.filter(h=>h.id!==hero.id).map(h=>[h.id,h.name]))];for(const [v,t] of options){let o=make('option',t);o.value=v;sel.append(o)}sel.value=chosen;const stats=make('p','','skill-summary'),wrap=make('div'),row=make('div',undefined,'controls');b.append(label('Alvo',sel),stats,row,wrap,legend(s.kind,true));
 const occupied=()=>{let m=new Map();s.cells.forEach((v,i)=>{if(!v)return;let x=i%9-4,y=Math.floor(i/9)-4;for(let j=0;j<rotation;j++)[x,y]=[-y,x];x+=anchor%9;y+=Math.floor(anchor/9);if(x>=0&&x<9&&y>=0&&y<9)m.set(y*9+x,v)});return m};
 function draw(){const t=targetFor(chosen);stats.textContent='Vida '+sum(t.life)+' / '+sum(t.max)+' · Proteção '+sum(t.shield);const m=occupied(),g=make('div',undefined,'modal-grid');for(let i=0;i<81;i++){const c=btn('',()=>{anchor=i;draw()},'cell');renderCell(c,t.life[i],t.max[i],t.shield[i]);if(m.has(i)){c.classList.add('preview');const shieldBadge=c.querySelector('.shield-count');c.textContent=(s.kind==='damage'?'−':'+')+m.get(i);if(shieldBadge)c.append(shieldBadge);c.style.color='#fff';c.style.backgroundColor=color(m.get(i),s.kind)}c.setAttribute('aria-label','Posicionar molde na casa '+(i+1));g.append(c)}wrap.replaceChildren(g)}
 row.append(btn('Girar 90°',()=>{rotation=(rotation+1)%4;draw()}));if(s.kind==='damage')row.append(btn('Restaurar inimigo de teste',()=>{test=null;draw()}));sel.onchange=()=>{chosen=sel.value;draw()};b.append(btn('Aplicar molde de teste',()=>{const t=targetFor(chosen);const ignore=s.kind==='damage'&&/ignora? a proteção|ignore a proteção/i.test(s.effect);for(const [i,v] of occupied()){if(!t.max[i])continue;if(s.kind==='damage'){let d=v;if(!ignore){const absorbed=Math.min(d,t.shield[i]);t.shield[i]-=absorbed;d-=absorbed}t.life[i]=Math.max(0,t.life[i]-d)}else if(s.kind==='heal')t.life[i]=Math.min(t.max[i],t.life[i]+v);else t.shield[i]=Math.min(9,t.shield[i]+v)}saveTarget(chosen);draw()},'primary'));b.append(make('p','O molde aplica apenas uma ocorrência do Grid. Ataques múltiplos e efeitos especiais devem ser testados manualmente. Nenhuma Mana é consumida automaticamente.','dialog-note'));draw()}
+
+
+/* Damage skill editor and authoritative room attack. A placement is one occurrence of the mold. */
+const damagePattern=index=>gridValid(state.skillGrids?.[index])?state.skillGrids[index]:hero.skills[index].cells;
+function attackPlacement(pattern,anchor,rotation){
+ const hit=new Map();for(let i=0;i<81;i++){const v=pattern[i];if(!v)continue;let x=i%9-4,y=Math.floor(i/9)-4;for(let j=0;j<rotation;j++)[x,y]=[-y,x];x+=anchor%9;y+=Math.floor(anchor/9);if(x>=0&&x<9&&y>=0&&y<9)hit.set(y*9+x,v)}return hit
+}
+function attackLoss(pattern,life,anchor,rotation){let total=0;for(const [i,v] of attackPlacement(pattern,anchor,rotation))total+=Math.min(life[i],v);return total}
+function openDamageSkill(index){
+ const s=hero.skills[index],b=open(s.name),attr=s.meta.match(/\b(COR|AGI|INS|ESP)\b/);let mode=0;
+ b.append(make('p','Nv. '+s.level+' · '+(s.cooldown?'Recarga: '+s.cooldown+' turnos':'1 uso por combate')+' · Alcance '+s.range+' · '+s.mana+' Mana','skill-summary'),make('p',s.type),make('p',s.effect));
+ if(state.level<s.level)b.append(make('p','Habilidade ainda não liberada neste nível. Você pode consultar e modificar o molde.','warning'));
+ const summary=make('p','','skill-summary'),tools=make('div',undefined,'controls damage-edit-tools'),g=make('div',undefined,'modal-grid damage-edit-grid'),actions=make('div',undefined,'damage-skill-actions');
+ const modeButtons=[['Visualizar',0],['+ Aumentar',1],['− Diminuir',-1]].map(([title,n])=>{const c=btn(title,()=>{mode=n;draw()});tools.append(c);return [c,n]});
+ tools.append(btn('Restaurar original',()=>{if(!confirm('Restaurar o molde original desta habilidade?'))return;delete (state.skillGrids||{})[index];finish();draw()}));
+ const saveNote=make('p','Toque em uma casa para aumentar ou diminuir seu valor. De 0 a 9; as alterações são salvas na ficha.','dialog-note');
+ const roll=attr?btn('Rolar '+({COR:'Corpo',AGI:'Agilidade',INS:'Instinto',ESP:'Espírito'}[attr[1]]),()=>openDiceRoll(s.name,attr[1].toLowerCase()),'dice-launch'):null;
+ if(roll)actions.append(roll);
+ const attack=btn('Dar dano',()=>openDamageTargets(index),'damage-launch');attack.disabled=!onlineMode||state.level<s.level||sum(state.life)<=0;actions.append(attack);
+ function draw(){const pattern=damagePattern(index);summary.textContent=sum(pattern)+' DANO POR MOLDE · '+pattern.filter(Boolean).length+' CASAS';attack.disabled=!onlineMode||state.level<s.level||sum(state.life)<=0||!sum(pattern);for(const [c,n] of modeButtons){c.classList.toggle('active',mode===n);c.setAttribute('aria-pressed',String(mode===n))}
+  g.replaceChildren();for(let i=0;i<81;i++){const v=pattern[i],c=btn('',()=>{if(!mode)return;const next=copy(damagePattern(index));next[i]=clamp(next[i]+mode,0,9);if(next[i]===v)return;state.skillGrids??={};state.skillGrids[index]=next;finish();draw()},'cell');renderCell(c,v,v,0,'damage');c.disabled=!mode;c.setAttribute('aria-label','Casa '+(i+1)+' · dano '+v);g.append(c)}
+ }
+ b.append(summary,tools,g,actions,legend('damage'),saveNote);
+ if(!onlineMode)b.append(make('p','Entre em uma sala online para atacar monstros.','dialog-note'));
+ draw()
+}
+function liveAttackTargets(){return boardRows.filter(t=>t.kind==='monster'&&t.monster_id&&t.monster_instance&&gridValid(t.monster_life)&&t.hp>0&&monsterById(t.monster_id))}
+async function refreshAttackBoard(){
+ // Avoid sharing a stale polling response with a write in flight.
+ if(boardBusy)throw Error('Aguarde a ação atual terminar.');
+ const data=await onlineRPC('andares_board_state');boardEpoch++;boardApply(data);boardDraw()
+}
+async function openDamageTargets(index){
+ if(!onlineMode||!onlineRecord||onlineCtx?.role!=='jogador')return;
+ const b=open('Dar dano · '+hero.skills[index].name),status=make('p','Carregando inimigos vivos…','sub'),list=make('div',undefined,'attack-target-list');b.append(btn('← Voltar ao ataque',()=>openDamageSkill(index)),status,list);
+ const draw=()=>{if(!list.isConnected)return;list.replaceChildren();const targets=liveAttackTargets();status.textContent=targets.length?'Selecione um monstro vivo no combate.':'Nenhum monstro vivo disponível.';for(const t of targets){const m=monsterById(t.monster_id),c=btn('',()=>openDamagePlacement(index,t),'attack-target-card'),info=make('span');info.append(make('strong',t.token+' · '+m.name),make('span',t.hp+' / '+t.hp_max+' PV · Guarda '+m.guard,'sub'));c.append(monsterPortrait(m),info);list.append(c)}};
+ try{await refreshAttackBoard();draw()}catch(e){if(list.isConnected)status.textContent=window.EdenRooms.message(e)}
+}
+function openDamagePlacement(index,initial){
+ const s=hero.skills[index],m=monsterById(initial.monster_id);if(!m)return;const pattern=copy(damagePattern(index));let t=initial,rotation=0,anchor=40,locked=false,sending=false;
+ const b=open(s.name+' · '+t.token+' '+m.name),nav=make('div',undefined,'controls');nav.append(btn('← Escolher outro alvo',()=>openDamageTargets(index)));const status=make('p','','skill-summary'),instructions=make('p','Posicione o molde sobre o Grid. Clique ou toque para fixar; toque novamente para soltar.','dialog-note'),tools=make('div',undefined,'controls'),g=make('div',undefined,'modal-grid attack-target-grid'),feedback=make('p','','dialog-note');
+ const rotate=btn('Girar 90°',()=>{rotation=(rotation+1)%4;draw()}),unlock=btn('Soltar molde',()=>{locked=false;draw()});tools.append(rotate,unlock);
+ const apply=btn('Confirmar dano',async()=>{
+  if(sending||boardBusy||!locked||!attackLoss(pattern,t.monster_life,anchor,rotation))return;
+  sending=true;draw();feedback.textContent='';
+  try{
+   if(onlinePending||onlineSaving){feedback.textContent='Salve as alterações da ficha antes de atacar.';return}
+   const before=t.hp;
+   const ok=await boardAction('andares_hero_attack',{p_character:onlineRecord.id,p_skill:index,p_token:t.token,p_instance:t.monster_instance,p_expected:t.monster_life,p_anchor:anchor,p_rotation:rotation,p_revision:onlineRecord.revision});
+   if(!g.isConnected||!$('dialog').open)return;
+   const latest=boardRows.find(r=>r.token===t.token&&r.monster_instance===t.monster_instance);
+   if(ok&&latest){t=latest;feedback.textContent='Dano aplicado: '+(before-t.hp)+' PV.'+(t.hp===0?' Monstro derrotado.':'');locked=false;return}
+   const error=$('boardStatus').textContent||'Não foi possível aplicar o dano.';
+   try{await refreshAttackBoard()}catch{}
+   const refreshed=boardRows.find(r=>r.token===t.token&&r.monster_instance===t.monster_instance);
+   if(refreshed&&gridValid(refreshed.monster_life))t=refreshed;else t={...t,hp:0};
+   feedback.textContent=error;locked=false;
+  }finally{sending=false;if(g.isConnected)draw()}
+ },'primary damage-launch');
+ const cells=[];for(let i=0;i<81;i++){const c=btn('',()=>{if(sending||t.hp<=0)return;if(locked){locked=false;anchor=i}else{anchor=i;locked=true}draw()},'cell');c.onpointerenter=e=>{if(e.pointerType==='mouse'&&!locked&&!sending&&t.hp>0){anchor=i;draw()}};c.setAttribute('aria-label','Posicionar molde na casa '+(i+1));g.append(c);cells.push(c)}
+ function draw(){const hit=attackPlacement(pattern,anchor,rotation),loss=attackLoss(pattern,t.monster_life,anchor,rotation);status.textContent=m.name+' · '+t.hp+' / '+t.hp_max+' PV · Guarda '+m.guard;
+  for(let i=0;i<81;i++){const c=cells[i],v=t.monster_life[i];renderCell(c,v,m.life[i],0);c.classList.toggle('attack-preview',hit.has(i));if(hit.has(i)){c.append(make('span','−'+hit.get(i),'attack-impact'));}c.classList.toggle('attack-anchor',locked&&i===anchor);c.disabled=sending||t.hp<=0}
+  apply.disabled=sending||boardBusy||!locked||!loss||t.hp<=0;apply.textContent=sending?'Aplicando…':'Confirmar dano'+(loss?' · '+loss+' PV':'');rotate.disabled=unlock.disabled=sending||t.hp<=0;unlock.disabled=unlock.disabled||!locked;
+ }
+ b.append(nav,status,instructions,tools,g,legend('damage',true),apply,feedback,make('p','Cada confirmação aplica uma ocorrência do molde. Teste de acerto, Mana, alcance, recarga, turnos e efeitos especiais continuam sob controle da mesa.','dialog-note'));draw()
+}
 
 /* Independent local dice test. CSS 3D; no external runtime. */
 let rollSession=null;

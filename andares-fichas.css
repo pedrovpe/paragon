@@ -241,3 +241,15 @@ button.dice-launch{background:linear-gradient(145deg,#234c85,#142b50);border-col
 .editable-monster-grid .monster-cell:disabled{cursor:default;opacity:1}
 .monster-life-reset{margin-top:8px;width:100%;font-size:12px;padding:6px 4px}
 .monster-life-editor .sub{font-size:11px;margin:5px 0}
+
+/* Clean damage skill dialog. */
+.damage-edit-tools{justify-content:center;margin:10px 0 4px;gap:5px}.damage-edit-tools button{font-size:12px;padding:7px 9px}
+.damage-skill-actions{display:flex;justify-content:center;gap:8px;margin:9px auto 14px;max-width:380px}
+.damage-skill-actions button{flex:1;min-width:0;white-space:normal;font-size:14px;padding:10px 5px}
+.damage-launch{background:linear-gradient(145deg,#8d3447,#561e2d);border-color:#d16e7f;color:#ffede8;font-weight:700}
+.damage-edit-grid{margin:8px auto}.damage-edit-grid .cell:disabled{cursor:default}
+.attack-sheet-grid .mini-cell{font-size:1.35cqw;border:.35px solid #b6b4a6}
+.attack-target-list{display:grid;gap:8px;margin:12px 0}.attack-target-card{display:flex;align-items:center;gap:12px;text-align:left;background:#39252e;border-color:#975363;padding:8px}.attack-target-card>span:last-child{display:grid;gap:4px}.attack-target-card strong{color:#ffe0af}.attack-target-card .monster-portrait{width:62px}
+.attack-target-grid .cell.attack-preview{outline:2px solid #f15d6e;outline-offset:-2px;box-shadow:inset 0 0 0 999px #b52c4c45}
+.attack-target-grid .cell.attack-anchor{outline-color:#ffe39a}.attack-impact{position:absolute;inset:0;display:grid;place-items:center;background:#a6223aa8;color:#fff;font-weight:800;text-shadow:0 1px 2px #000;border-radius:2px;pointer-events:none}
+@media(max-width:460px){.damage-edit-tools button{font-size:11px;padding:6px}.damage-skill-actions button{font-size:12px}.attack-target-card .monster-portrait{width:52px}}
