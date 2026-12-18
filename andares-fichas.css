@@ -425,3 +425,17 @@ button.dice-launch{background:linear-gradient(145deg,#234c85,#142b50);border-col
 .resistance-total{margin-left:auto;font-variant-numeric:tabular-nums}.resisted-mold-details{padding:8px 0}
 .resistance-reduced-cell{outline:2px solid #e6bf70;outline-offset:-2px}
 @media(max-width:460px){.resistance-edit-row{grid-template-columns:minmax(0,1fr) 38px 34px 38px;gap:5px;padding:6px}.resistance-item{min-width:32px;font-size:12px;padding:3px 5px}.monster-life-resistances{gap:5px}}
+
+/* Percurso do token selecionado: transparência mantém o tabuleiro e os marcadores legíveis. */
+.combat-board .board-cell.board-destination-hero {
+ background:linear-gradient(135deg,rgba(255,155,45,.58),rgba(237,122,24,.46)),#a4a5a5;
+ box-shadow:inset 0 0 0 1px rgba(255,181,82,.85);
+ cursor:pointer;
+}
+.combat-board .board-cell.board-destination-monster {
+ background:linear-gradient(135deg,rgba(244,75,73,.55),rgba(200,42,50,.46)),#a4a5a5;
+ box-shadow:inset 0 0 0 1px rgba(251,121,112,.85);
+ cursor:pointer;
+}
+.combat-board .board-cell.board-destination:hover {filter:brightness(1.16)}
+.combat-board .board-cell.board-unreachable {cursor:not-allowed}
