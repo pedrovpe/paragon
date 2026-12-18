@@ -32,8 +32,8 @@ function render(){if(!hero)return;renderEssences();$('overlay').replaceChildren(
 renderSheetResistances();
 const grid=hot(hero.life.box,'Abrir Grid de vida',openLife,'gridhot');for(let i=0;i<81;i++){const c=make('span',undefined,'mini-cell');renderCell(c,state.life[i],state.max[i],state.shield[i],'heal',state.life[i]===hero.life.cells[i]&&state.max[i]===hero.life.cells[i]&&!state.shield[i]);grid.append(c)}
 hero.skills.forEach((s,i)=>{const card=hot(s.card,'Abrir '+s.name,()=>openSkill(i),'skill'+(ownCast(i)?' buff-active-skill':''));if(ownCast(i))card.append(make('span','BUFF ATIVO','buff-skill-tag'));if(s.kind==='damage'&&gridValid(state.skillGrids?.[i])){const g=hot(s.box,'Abrir '+s.name,()=>openSkill(i),'gridhot attack-sheet-grid');for(const v of state.skillGrids[i]){const c=make('span',v>1?String(v):'','mini-cell');c.style.backgroundColor=v?color(v,'damage'):'#e7e5d8';g.append(c)}}});drawOwnBuffs();if(onlineMode&&onlineRecord)inventoryRefresh()}
-const damageLabel=k=>RST.labels[k]||'—';
-function typeBadge(k){const el=make('span',undefined,'damage-type-badge');el.append(RST.icon(k),make('span',damageLabel(k)));return el}
+const damageLabel=k=>String(k||'').split('+').map(t=>RST.labels[t]||'—').join(' / ');
+function typeBadge(k){const el=make('span',undefined,'damage-type-badge');for(const t of String(k||'').split('+'))if(RST.keys.includes(t))el.append(RST.icon(t));el.append(make('span',damageLabel(k)));return el}
 function typesLine(types){const el=make('div',undefined,'damage-types-line');for(const k of types||[])el.append(typeBadge(k));return el}
 function heroResistanceValues(){return RST.total(hero.resistances,state.resistanceBonus)}
 function resistanceList(values){const el=make('div',undefined,'resistance-list');for(const k of RST.keys){const item=make('span',undefined,'resistance-item');item.title=damageLabel(k);item.setAttribute('aria-label',damageLabel(k)+': '+(values?.[k]||0));item.append(RST.icon(k),make('strong',String(values?.[k]||0)));el.append(item)}return el}
@@ -64,7 +64,7 @@ function resistanceAttackSummary(preview){
 }
 async function getResistedPreview(kind,actor,attack,target){
  const p=await onlineRPC('andares_resistance_preview',{p_kind:kind,p_actor:actor,p_attack:attack,p_target:target});
- if(!gridValid(p?.pattern)||!gridValid(p?.raw)||!RST.keys.includes(p.damageType)||p.pattern.some((v,i)=>v>p.raw[i])||p.removed!==sum(p.raw)-sum(p.pattern))throw Error('Resposta inválida do sistema de resistências.');
+ if(!gridValid(p?.pattern)||!gridValid(p?.raw)||!String(p.damageType||'').split('+').every(t=>RST.keys.includes(t))||p.pattern.some((v,i)=>v>p.raw[i])||p.removed!==sum(p.raw)-sum(p.pattern))throw Error('Resposta inválida do sistema de resistências.');
  return p;
 }
 function resistanceLoadError(e){return ['PGRST202','42883'].includes(e?.code)?'O sistema de resistências precisa da migração andares-resistencias-supabase.sql no Supabase. Nenhum dano foi aplicado.':window.EdenRooms.message(e)}
@@ -857,7 +857,7 @@ const inventoryHost=()=>document.querySelector('.equipment-sheet');
 function inventoryClear(){
  const host=inventoryHost();host?.querySelectorAll('.inventory-card-slot').forEach(e=>e.remove());if(host?.nextElementSibling?.classList.contains('inventory-notices'))host.nextElementSibling.remove();inventorySignature='';
 }
-function inventoryFace(card){const wrap=make('span',undefined,'inventory-face');wrap.innerHTML=window.AndaresWeapons.cardSVG(card);const img=make('img');img.alt=card.name;img.draggable=false;img.onload=()=>{if(img.parentNode===wrap)wrap.replaceChildren(img)};img.onerror=()=>img.remove();wrap.append(img);img.src='./andares-armas/carta-'+card.id+'.webp';return wrap}
+function inventoryFace(card){const wrap=make('span',undefined,'inventory-face');wrap.innerHTML=window.AndaresWeapons.cardSVG(card);const img=make('img');img.alt=card.name;img.draggable=false;img.onload=()=>{if(img.parentNode===wrap)wrap.replaceChildren(img)};img.onerror=()=>img.remove();wrap.append(img);img.src=window.AndaresWeapons.cardImage(card);return wrap}
 function inventoryRender(force=false){
  const host=inventoryHost();if(!host||!onlineRecord)return;
  const signature=JSON.stringify([onlineRecord.id,inventoryData?.items,inventoryData?.offers]);if(!force&&signature===inventorySignature)return;inventoryClear();inventorySignature=signature;
@@ -878,7 +878,7 @@ async function inventoryRefresh(force=false){
  if(inventoryBusy||inventoryRead)return;const stamp=inventoryEpoch;
  const job={};inventoryRead=job;
  try{const data=await onlineRPC('andares_inventory_read',{p_character:id});if(stamp!==inventoryEpoch||onlineRecord?.id!==id)return;if(!Array.isArray(data?.items)||!Array.isArray(data?.offers)||!Array.isArray(data?.players))throw Error('Inventário inválido');inventoryData=data;inventoryRender(force)}
- catch(e){if(stamp===inventoryEpoch&&onlineRecord?.id===id){inventoryData=null;inventoryClear();const host=inventoryHost(),note=make('div',undefined,'inventory-notices');note.append(make('p',['PGRST202','42883'].includes(e?.code)?'Inventário: execute andares-inventario-supabase.sql no Supabase.':window.EdenRooms.message(e),'dialog-note'));host.after(note)}}
+ catch(e){if(stamp===inventoryEpoch&&onlineRecord?.id===id){inventoryData=null;inventoryClear();const host=inventoryHost(),note=make('div',undefined,'inventory-notices');note.append(make('p',['PGRST202','42883'].includes(e?.code)?'Inventário: execute andares-arsenal-padrao-supabase.sql no Supabase.':window.EdenRooms.message(e),'dialog-note'));host.after(note)}}
  finally{if(inventoryRead===job)inventoryRead=null}
 }
 async function inventoryAction(fn,args,status){
@@ -892,25 +892,28 @@ async function inventoryReply(o,accept){if(accept&&!confirm('Confirmar troca de 
 function inventoryOpen(id){
  const item=inventoryData?.items.find(i=>i.id===id),card=inventoryCard(id);if(!item||!card)return;
  rememberRoomDialog('weapon',{id});const b=open(card.name);const summary=make('p','','skill-summary'),status=make('p','','dialog-note'),tools=make('div',undefined,'controls'),g=make('div',undefined,'modal-grid damage-edit-grid');let pattern=copy(item.grid),mode=0;
- b.append(make('p',card.type+' · '+card.attr+' · Alcance '+card.range+' · '+item.price+' Essências','skill-summary'),typeBadge(card.damageType),make('p',card.effect.join(' ')),summary,tools,g);
- const choices=[['Visualizar',0],['+ Aumentar',1],['− Diminuir',-1]].map(([n,v])=>{const t=btn(n,()=>{mode=v;draw()});tools.append(t);return [t,v]});
- tools.append(btn('Restaurar original',()=>{pattern=Array.from({length:81},(_,i)=>card.twos.includes(i)?2:card.ones.includes(i)?1:0);draw()}));
+ const standard=card.standard===true,refund=standard?3:Math.floor(item.price*.6);
+ b.append(make('p',card.type+' · '+card.attr+' · Alcance '+card.range+' · '+(standard?'Grátis':item.price+' Essências'),'skill-summary'),typeBadge(card.damageType));
+ if(card.effect.length)b.append(make('p',card.effect.join(' ')));
+ b.append(summary,tools,g);
+ const choices=(standard?[['Visualizar',0]]:[['Visualizar',0],['+ Aumentar',1],['− Diminuir',-1]]).map(([n,v])=>{const t=btn(n,()=>{mode=v;draw()});tools.append(t);return [t,v]});
+ if(!standard)tools.append(btn('Restaurar original',()=>{pattern=Array.from({length:81},(_,i)=>card.twos.includes(i)?2:card.ones.includes(i)?1:0);draw()}));
  const save=btn('Salvar Grid',async()=>{if(await inventoryAction('andares_inventory_grid',{p_card:id,p_grid:pattern},status)){status.textContent='Grid salvo.';draw()}},'primary');
  const attack=btn('Dar dano',()=>inventoryTargets(inventoryData.items.find(i=>i.id===id)),'damage-launch');
- const actions=make('div',undefined,'controls');actions.append(save,btn('Rolar '+card.attr,()=>openDiceRoll(card.name,card.attr.toLowerCase(),null,true),'dice-launch'),attack);
+ const actions=make('div',undefined,'controls');if(!standard)actions.append(save);actions.append(btn('Rolar '+card.attr,()=>openDiceRoll(card.name,card.attr.toLowerCase(),null,true),'dice-launch'),attack);
  b.append(actions,legend('damage'),status);
- const sell=btn('Vender · '+Math.floor(item.price*.6)+' Essências',async()=>{if(!confirm('Vender '+card.name+' por '+Math.floor(item.price*.6)+' Essências e devolver ao baralho?'))return;if(await inventoryAction('andares_inventory_sell',{p_card:id},status))$('dialog').close()});
- const transfer=btn('Dar ou trocar',()=>inventoryTransfer(id));b.append(make('div',undefined,'controls'));b.lastChild.append(sell,transfer);
+ const sell=btn('Vender · '+refund+' Essências',async()=>{if(!confirm('Vender '+card.name+' por '+refund+' Essências'+(standard?'? A arma padrão será removida definitivamente do kit.':' e devolver ao baralho?')))return;if(await inventoryAction('andares_inventory_sell',{p_card:id},status))$('dialog').close()});
+ b.append(make('div',undefined,'controls'));b.lastChild.append(sell);if(!standard)b.lastChild.append(btn('Dar ou trocar',()=>inventoryTransfer(id)));
  function draw(){const latest=inventoryData?.items.find(i=>i.id===id);const changed=JSON.stringify(latest?.grid)!==JSON.stringify(pattern);summary.textContent=sum(pattern)+' DANO POR MOLDE · '+pattern.filter(Boolean).length+' CASAS';save.disabled=!changed||inventoryBusy;attack.disabled=changed||!latest||!sum(pattern)||sum(state.life)<=0;for(const [t,v] of choices){t.classList.toggle('active',mode===v);t.setAttribute('aria-pressed',String(mode===v))}g.replaceChildren();for(let i=0;i<81;i++){const v=pattern[i],cell=btn('',()=>{pattern[i]=clamp(pattern[i]+mode,0,9);draw()},'cell');renderCell(cell,v,v,0,'damage');cell.disabled=!mode;g.append(cell)}}
  draw()
 }
 async function inventoryTransfer(id){
- await inventoryRefresh(true);const item=inventoryData?.items.find(i=>i.id===id);if(!item)return;
+ await inventoryRefresh(true);const item=inventoryData?.items.find(i=>i.id===id);if(!item||inventoryCard(id)?.standard)return;
  const b=open('Dar ou trocar · '+inventoryName(id)),status=make('p','','dialog-note'),players=make('select'),targetCard=make('select');
  for(const p of inventoryData.players){const o=make('option',p.token+' · '+p.name);o.value=p.id;players.append(o)}
  b.append(btn('← Voltar',()=>inventoryOpen(id)),make('p','Escolha outro jogador. Com espaço livre, você pode dar a arma. Com espaço ocupado, envie proposta de troca.','dialog-note'),label('Jogador',players),label('Carta em troca',targetCard));
  const send=btn('Confirmar',async()=>{const recipient=players.value,requested=targetCard.value?Number(targetCard.value):null;if(!recipient||!confirm(requested?'Enviar proposta de troca?':'Entregar a carta a este jogador?'))return;if(await inventoryAction('andares_inventory_transfer',{p_card:id,p_recipient:recipient,p_requested:requested},status))$('dialog').close()},'primary');b.append(send,status);
- function draw(){const p=inventoryData.players.find(p=>p.id===players.value),compatible=p?.items.filter(i=>i.slot===item.slot)||[];targetCard.replaceChildren();if(!compatible.length){const o=make('option','Dar sem receber carta');o.value='';targetCard.append(o)}else for(const i of compatible){const o=make('option',inventoryName(i.id));o.value=String(i.id);targetCard.append(o)}send.disabled=!p;send.textContent=compatible.length?'Enviar proposta de troca':'Dar carta'}
+ function draw(){const p=inventoryData.players.find(p=>p.id===players.value),compatible=p?.items.filter(i=>i.slot===item.slot)||[];targetCard.replaceChildren();if(compatible.some(i=>inventoryCard(i.id)?.standard)){const o=make('option','O destinatário precisa vender a arma padrão');o.value='';targetCard.append(o);send.disabled=true;return}if(!compatible.length){const o=make('option','Dar sem receber carta');o.value='';targetCard.append(o)}else for(const i of compatible){const o=make('option',inventoryName(i.id));o.value=String(i.id);targetCard.append(o)}send.disabled=!p;send.textContent=compatible.length?'Enviar proposta de troca':'Dar carta'}
  players.onchange=draw;draw()
 }
 async function inventoryTargets(item){

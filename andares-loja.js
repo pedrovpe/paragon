@@ -1,15 +1,14 @@
 
-/* Andares shop prototype. Only the master receives the hidden deck order. */
+/* Loja de Andares. Apenas o mestre recebe a ordem oculta do baralho. */
 window.AndaresShop=function({rpc,isMaster,open,remember,currentCharacter,canBuy,onPurchase}){
  const $=id=>document.getElementById(id);
  const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
  const button=(text,fn,cls)=>{const e=make('button',text,cls);e.type='button';e.onclick=fn;return e};
- const categories=[['main','Loja'],['magic','Magias'],['clothes','Vestimentas'],['items','Itens'],['weapons','Armas']];
- const demoCards=Array.from({length:12},(_,i)=>({id:i+1,name:'Frente '+String(i+1).padStart(2,'0'),type:['Arma','Magia','Vestimenta','Item utilizável'][i%4],description:'Carta demonstrativa. Nome, arte, regras e custo serão definidos futuramente.'}));
- let data=null,category='main',visible=false,poll=null,busy=false,readJob=null,epoch=0,modal=null,animationTimer=null,purchasePanel=null;
- const active=()=>category==='main'||category==='weapons';
- const cards=()=>category==='weapons'?window.AndaresWeapons.cards:demoCards;
- const endpoint=()=>category==='weapons'?'andares_weapons':'andares_shop';
+ const categories=[['weapons','Armas'],['clothes','Vestimentas'],['magic','Magias'],['items','Itens']];
+ let data=null,category='weapons',visible=false,poll=null,busy=false,readJob=null,epoch=0,modal=null,animationTimer=null,purchasePanel=null;
+ const active=()=>category==='weapons';
+ const cards=()=>window.AndaresWeapons.shopCards;
+ const endpoint=()=>'andares_weapons';
  function selectCategory(cat){if(cat===category)return;if(!categories.some(x=>x[0]===cat))return;clearAnimation();epoch++;category=cat;data=null;modal=null;$('shopStatus').textContent='';render();refresh()}
  const reducedMotion=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
  function updateControls(){const locked=busy||animationTimer!==null;if($('shopReset'))$('shopReset').disabled=locked||!isMaster();$('shopShuffle').disabled=locked||!data||data.count<2;$('shopDeal').disabled=locked||!data||!data.slots.includes(0)||data.count+data.discard_count===0;$('shopStore').disabled=locked||!data||!data.slots.some(Boolean);$('shopDeck').disabled=!isMaster()||!data||locked;updatePurchase()}
@@ -31,10 +30,10 @@ window.AndaresShop=function({rpc,isMaster,open,remember,currentCharacter,canBuy,
    img.alt=c.name;img.draggable=false;img.decoding='async';
    img.onload=()=>{if(img.parentNode===e){e.replaceChildren(img);e.classList.add('shop-weapon-hd-ready')}};
    img.onerror=()=>img.remove();
-   e.append(img);img.src='./andares-armas/carta-'+c.id+'.webp';
+   e.append(img);img.src=window.AndaresWeapons.cardImage(c);
    return e
   }
-  e.append(make('span',c.type,'shop-card-type'),make('div',undefined,'shop-card-art'),make('strong',c.name),make('p',c.description),make('small','DEMONSTRAÇÃO · '+String(id).padStart(2,'0')));e.querySelector('.shop-card-art').append(logo());return e}
+  return e}
  function zoom(id){if(!data?.slots.includes(id))return;
   modal={kind:'shopCard',id};remember('shopCard',{id,category});
   const card=cards().find(x=>x.id===id),b=open(card?.name||'Carta','shop-card-only'),wrap=make('div',undefined,'shop-zoom');
@@ -48,14 +47,14 @@ window.AndaresShop=function({rpc,isMaster,open,remember,currentCharacter,canBuy,
  function updatePurchase(){
   const p=purchasePanel;if(!p?.panel.isConnected||!$('dialog').open)return;
   const master=isMaster(),all=Array.isArray(data?.buyers)?data.buyers:[],buyers=master?all.filter(x=>x.bot):all.filter(x=>!x.bot&&x.id===currentCharacter?.());
-  const selected=p.select.value,signature=JSON.stringify(buyers.map(x=>[x.id,x.name,x.token,x.balance]));
+  const selected=p.select.value,signature=JSON.stringify(buyers.map(x=>[x.id,x.name,x.token,x.balance,x.occupiedSlots]));
   if(p.signature!==signature){p.signature=signature;p.select.replaceChildren();const opt=make('option',master?'Selecione um bot':'Personagem');opt.value='';p.select.append(opt);for(const x of buyers){const o=make('option',(master?x.token+' · ':'')+x.name+' · '+x.balance+' Essências');o.value=x.id;p.select.append(o)}
    p.select.value=buyers.some(x=>x.id===selected)?selected:(!master&&buyers.length===1?buyers[0].id:'');
   }
-  const target=buyers.find(x=>x.id===p.select.value),available=category==='weapons'&&data?.slots.includes(p.id);
+  const target=buyers.find(x=>x.id===p.select.value),occupied=target?.occupiedSlots?.includes(p.card.slot)===true,available=category==='weapons'&&data?.slots.includes(p.id);
   p.select.disabled=busy||!available;
-  p.balance.textContent=!Array.isArray(data?.buyers)?'Atualize o SQL de compras.':!available?'Carta indisponível.':!buyers.length?(master?'Nenhum bot aliado disponível.':'Personagem indisponível.'):!target?'Escolha o bot que fará a compra.':target.balance+' Essências disponíveis'+(target.balance>=p.card.price?' · Restarão '+(target.balance-p.card.price):' · Saldo insuficiente');
-  p.buy.disabled=busy||animationTimer!==null||!available||!target||target.balance<p.card.price||canBuy?.()===false;
+  p.balance.textContent=!Array.isArray(data?.buyers)?'Atualize o SQL de compras.':!available?'Carta indisponível.':!buyers.length?(master?'Nenhum bot aliado disponível.':'Personagem indisponível.'):!target?'Escolha o bot que fará a compra.' :occupied?'Espaço de arma '+(p.card.slot==='melee'?'corpo a corpo':'à distância')+' ocupado. Venda ou transfira a arma primeiro.':target.balance+' Essências disponíveis'+(target.balance>=p.card.price?' · Restarão '+(target.balance-p.card.price):' · Saldo insuficiente');
+  p.buy.disabled=busy||animationTimer!==null||!available||!target||occupied||target.balance<p.card.price||canBuy?.()===false;
  }
  async function purchase(id){
   const p=purchasePanel;if(!p||p.id!==id||p.buy.disabled||!p.panel.isConnected||!data?.slots.includes(id)||category!=='weapons'||busy||canBuy?.()===false)return;
@@ -99,7 +98,7 @@ window.AndaresShop=function({rpc,isMaster,open,remember,currentCharacter,canBuy,
   if(changed){clearAnimation();render(onTable&&event==='deal'&&!reducedMotion(),previous?.slots||[]);if(onTable&&event==='store')storeAnimation(positions);if(onTable&&event==='shuffle')shuffleAnimation();if(onTable&&event==='deal'&&!reducedMotion())animationLock(1500)}
   $('shopStatus').textContent='';updatePurchase()
  }
- function error(e){return ['PGRST202','42883','42703'].includes(e?.code)||e?.message==='Ação inválida'?(category==='weapons'?'Execute andares-compras-supabase.sql no Supabase.':'Execute andares-loja-supabase.sql no Supabase.'):e?.message||String(e)}
+ function error(e){return ['PGRST202','42883','42703'].includes(e?.code)||e?.message==='Ação inválida'?(category==='weapons'?'Execute andares-arsenal-padrao-supabase.sql no Supabase.':'Execute andares-loja-supabase.sql no Supabase.'):e?.message||String(e)}
  function refresh(){
   if(!visible||!active()||busy)return Promise.resolve();
   if(readJob?.stamp===epoch)return readJob.promise;
@@ -112,8 +111,9 @@ window.AndaresShop=function({rpc,isMaster,open,remember,currentCharacter,canBuy,
   if(!active()||!isMaster()||busy||animationTimer!==null||!data||(kind==='store'&&!data.slots.some(Boolean))||(kind==='shuffle'&&data.count<2)||(kind==='deal'&&(!data.slots.includes(0)||data.count+data.discard_count===0)))return;
   busy=true;const stamp=++epoch,fn=endpoint()+'_action',revision=data.revision;updateControls();try{const x=await rpc(fn,{p_action:kind,p_expected:revision});if(stamp===epoch&&visible)apply(x)}catch(e){if(stamp===epoch&&visible)$('shopStatus').textContent=error(e)}finally{busy=false;updateControls();if(stamp!==epoch&&visible)refresh()}
  }
- async function resetShop(){if(!isMaster()||busy||animationTimer!==null)return;if(!confirm('Resetar toda a loja desta sala? Todas as cartas compradas sairão das fichas e voltarão aos baralhos.'))return;if(!confirm('CONFIRMAÇÃO FINAL: as propostas e melhorias das cartas serão apagadas, sem devolver Essências. Deseja continuar?'))return;busy=true;const stamp=++epoch;updateControls();try{const ok=await rpc('andares_inventory_reset');if(ok!==true)throw Error('Reset não confirmado pelo servidor.');data=null;modal=null;render();}catch(e){$('shopStatus').textContent=['PGRST202','42883'].includes(e?.code)?'Execute andares-inventario-supabase.sql no Supabase.':error(e)}finally{busy=false;updateControls();if(visible)refresh()}}
+ async function resetShop(){if(!isMaster()||busy||animationTimer!==null)return;if(!confirm('Resetar toda a loja desta sala? Todas as armas comuns compradas sairão das fichas e voltarão ao baralho. As armas padrão não serão restauradas nem removidas pelo reset.'))return;if(!confirm('CONFIRMAÇÃO FINAL: as propostas e melhorias das cartas serão apagadas, sem devolver Essências. Deseja continuar?'))return;busy=true;const stamp=++epoch;updateControls();try{const ok=await rpc('andares_inventory_reset');if(ok!==true)throw Error('Reset não confirmado pelo servidor.');data=null;modal=null;render();}catch(e){$('shopStatus').textContent=['PGRST202','42883'].includes(e?.code)?'Execute andares-inventario-supabase.sql no Supabase.':error(e)}finally{busy=false;updateControls();if(visible)refresh()}}
  if($('shopReset'))$('shopReset').onclick=resetShop;
  $('shopDeck').onclick=deckList;$('shopShuffle').onclick=()=>action('shuffle');$('shopDeal').onclick=()=>action('deal');$('shopStore').onclick=()=>action('store');
  return {show(cat){visible=true;if(categories.some(x=>x[0]===cat)&&cat!==category)selectCategory(cat);else{render();refresh()}if(!poll)poll=setInterval(()=>{if(!document.hidden)refresh()},1200)},hide(){visible=false;clearAnimation();epoch++;if(poll){clearInterval(poll);poll=null}},category:()=>category,async restore(d){if(d?.category&&d.category!==category)return;if(!active())return;await refresh();if(d?.kind==='shopDeck')deckList();else if(d?.kind==='shopCard'&&Number.isInteger(d.id))zoom(d.id)}}
 };
+
