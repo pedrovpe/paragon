@@ -173,5 +173,7 @@
   ${line(36,824,594,824,3)}${txt(38,844,'P A R A G O N',13,bold)}${txt(592,844,'ARMA · COMUM',12,right+' fill="'+muted+'"')}
   </svg>`;
  }
+ for(const card of cards)card.damageType=card.id===5?'arcano':'fisico';
  window.AndaresWeapons={cards,cardSVG};
 })();
+

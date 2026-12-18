@@ -1,4 +1,4 @@
-/* Andares — Paragon: bestiário Nv. 1, transcrito do PDF aprovado. */
+/* Andares — Paragon: bestiário Nv. 1 atualizado do Canva. */
 window.AndaresMonsters = [
   {
     "id": "slime",
@@ -194,7 +194,19 @@ window.AndaresMonsters = [
         0,
         0
       ],
-      "effect": "O Slime projeta parte do corpo contra um alvo adjacente. Ao acertar, aplique o Grid de dano. Sem efeito adicional."
+      "effect": "O Slime projeta parte do corpo contra um alvo adjacente. Ao acertar, aplique o Grid de dano. Sem efeito adicional.",
+      "damageType": "fisico"
+    },
+    "types": [
+      "fisico"
+    ],
+    "resistances": {
+      "fisico": 1,
+      "arcano": 0,
+      "fogo": 0,
+      "gelo": 0,
+      "raio": 0,
+      "sombrio": 0
     }
   },
   {
@@ -391,7 +403,19 @@ window.AndaresMonsters = [
         0,
         0
       ],
-      "effect": "Ataca rapidamente uma abertura na defesa do alvo adjacente. Ao acertar, aplique o Grid de dano. Sem efeito adicional."
+      "effect": "Ataca rapidamente uma abertura na defesa do alvo adjacente. Ao acertar, aplique o Grid de dano. Sem efeito adicional.",
+      "damageType": "fisico"
+    },
+    "types": [
+      "fisico"
+    ],
+    "resistances": {
+      "fisico": 0,
+      "arcano": 0,
+      "fogo": 0,
+      "gelo": 0,
+      "raio": 0,
+      "sombrio": 0
     }
   },
   {
@@ -400,7 +424,7 @@ window.AndaresMonsters = [
     "type": "Morto-vivo",
     "category": "Comum",
     "level": 1,
-    "damageType": "Físico",
+    "damageType": "Físico / Sombrio",
     "hp": 16,
     "guard": 9,
     "mana": 0,
@@ -588,7 +612,20 @@ window.AndaresMonsters = [
         0,
         0
       ],
-      "effect": "Desfere um corte descendente de espada contra um alvo adjacente. Ao acertar, aplique o Grid de dano. Sem efeito adicional."
+      "effect": "Desfere um corte descendente de espada contra um alvo adjacente. Ao acertar, aplique o Grid de dano. Sem efeito adicional.",
+      "damageType": "fisico"
+    },
+    "types": [
+      "fisico",
+      "sombrio"
+    ],
+    "resistances": {
+      "fisico": 1,
+      "arcano": 0,
+      "fogo": 0,
+      "gelo": 0,
+      "raio": 0,
+      "sombrio": 1
     }
   },
   {
@@ -597,7 +634,7 @@ window.AndaresMonsters = [
     "type": "Besta",
     "category": "Comum",
     "level": 1,
-    "damageType": "Mágico",
+    "damageType": "Arcano / Sombrio",
     "hp": 10,
     "guard": 9,
     "mana": 8,
@@ -699,7 +736,7 @@ window.AndaresMonsters = [
       "attr": "ESP",
       "range": 4,
       "mana": 1,
-      "type": "Mágico",
+      "type": "Sombrio",
       "cooldown": 0,
       "damage": 4,
       "cells": [
@@ -785,7 +822,20 @@ window.AndaresMonsters = [
         0,
         0
       ],
-      "effect": "Dispara uma agulha de energia sombria contra um alvo a até 4 espaços. Ao acertar, aplique o Grid de dano."
+      "effect": "Dispara uma agulha de energia sombria contra um alvo a até 4 espaços. Ao acertar, aplique o Grid de dano.",
+      "damageType": "sombrio"
+    },
+    "types": [
+      "arcano",
+      "sombrio"
+    ],
+    "resistances": {
+      "fisico": 0,
+      "arcano": 0,
+      "fogo": 0,
+      "gelo": 0,
+      "raio": 0,
+      "sombrio": 1
     }
   },
   {
@@ -982,7 +1032,19 @@ window.AndaresMonsters = [
         0,
         0
       ],
-      "effect": "O bando mergulha sobre um alvo adjacente, atingindo pontos dispersos de seu corpo. Ao acertar, aplique o Grid de dano."
+      "effect": "O bando mergulha sobre um alvo adjacente, atingindo pontos dispersos de seu corpo. Ao acertar, aplique o Grid de dano.",
+      "damageType": "fisico"
+    },
+    "types": [
+      "fisico"
+    ],
+    "resistances": {
+      "fisico": 0,
+      "arcano": 0,
+      "fogo": 0,
+      "gelo": 0,
+      "raio": 0,
+      "sombrio": 0
     }
   },
   {
@@ -1179,7 +1241,19 @@ window.AndaresMonsters = [
         0,
         0
       ],
-      "effect": "Perfura um alvo adjacente com as quelíceras. Se causar dano, o movimento do alvo é reduzido em 1 espaço no próximo turno. Não acumula."
+      "effect": "Perfura um alvo adjacente com as quelíceras. Se causar dano, o movimento do alvo é reduzido em 1 espaço no próximo turno. Não acumula.",
+      "damageType": "fisico"
+    },
+    "types": [
+      "fisico"
+    ],
+    "resistances": {
+      "fisico": 0,
+      "arcano": 0,
+      "fogo": 0,
+      "gelo": 0,
+      "raio": 0,
+      "sombrio": 0
     }
   },
   {
@@ -1188,7 +1262,7 @@ window.AndaresMonsters = [
     "type": "Demoníaco",
     "category": "Comum",
     "level": 1,
-    "damageType": "Mágico",
+    "damageType": "Fogo / Sombrio",
     "hp": 12,
     "guard": 10,
     "mana": 6,
@@ -1290,7 +1364,7 @@ window.AndaresMonsters = [
       "attr": "ESP",
       "range": 3,
       "mana": 1,
-      "type": "Mágico · Fogo",
+      "type": "Fogo",
       "cooldown": 0,
       "damage": 5,
       "cells": [
@@ -1376,7 +1450,20 @@ window.AndaresMonsters = [
         0,
         0
       ],
-      "effect": "Lança uma brasa que estoura contra o alvo. Ao causar dano, pode recuar 1 espaço livre sem gastar sua ação de movimento."
+      "effect": "Lança uma brasa que estoura contra o alvo. Ao causar dano, pode recuar 1 espaço livre sem gastar sua ação de movimento.",
+      "damageType": "fogo"
+    },
+    "types": [
+      "fogo",
+      "sombrio"
+    ],
+    "resistances": {
+      "fisico": 0,
+      "arcano": 0,
+      "fogo": 1,
+      "gelo": 0,
+      "raio": 0,
+      "sombrio": 0
     }
   },
   {
@@ -1573,7 +1660,19 @@ window.AndaresMonsters = [
         0,
         0
       ],
-      "effect": "Expele muco irritante. Se causar dano, o alvo sofre −1 no próximo teste de ataque até o fim de seu próximo turno. Não acumula."
+      "effect": "Expele muco irritante. Se causar dano, o alvo sofre −1 no próximo teste de ataque até o fim de seu próximo turno. Não acumula.",
+      "damageType": "fisico"
+    },
+    "types": [
+      "fisico"
+    ],
+    "resistances": {
+      "fisico": 1,
+      "arcano": 0,
+      "fogo": 0,
+      "gelo": 0,
+      "raio": 0,
+      "sombrio": 0
     }
   },
   {
@@ -1770,7 +1869,19 @@ window.AndaresMonsters = [
         0,
         0
       ],
-      "effect": "Morde um alvo adjacente. Se tiver percorrido pelo menos 2 espaços neste turno antes do ataque, recebe +1 no teste de acerto."
+      "effect": "Morde um alvo adjacente. Se tiver percorrido pelo menos 2 espaços neste turno antes do ataque, recebe +1 no teste de acerto.",
+      "damageType": "fisico"
+    },
+    "types": [
+      "fisico"
+    ],
+    "resistances": {
+      "fisico": 0,
+      "arcano": 0,
+      "fogo": 0,
+      "gelo": 1,
+      "raio": 0,
+      "sombrio": 0
     }
   },
   {
@@ -1779,7 +1890,7 @@ window.AndaresMonsters = [
     "type": "Construto",
     "category": "Comum",
     "level": 1,
-    "damageType": "Físico",
+    "damageType": "Físico / Arcano",
     "hp": 13,
     "guard": 9,
     "mana": 0,
@@ -1967,7 +2078,20 @@ window.AndaresMonsters = [
         0,
         0
       ],
-      "effect": "Golpeia um alvo adjacente com um membro articulado. Se errar o ataque, pode girar seu próprio Grid de vida em 90°."
+      "effect": "Golpeia um alvo adjacente com um membro articulado. Se errar o ataque, pode girar seu próprio Grid de vida em 90°.",
+      "damageType": "fisico"
+    },
+    "types": [
+      "fisico",
+      "arcano"
+    ],
+    "resistances": {
+      "fisico": 0,
+      "arcano": 1,
+      "fogo": 0,
+      "gelo": 0,
+      "raio": 0,
+      "sombrio": 0
     }
   }
 ];

@@ -399,3 +399,29 @@ button.dice-launch{background:linear-gradient(145deg,#234c85,#142b50);border-col
 .inventory-offer button{margin:4px 6px 0 0}
 .shop-controls .shop-reset{background:#8c2637;color:#fff;border:1px solid #ec8d99;font-weight:700}
 .shop-controls .shop-reset:hover:not(:disabled){background:#a73142}
+
+
+/* Andares — resistance slots follow the updated PDF, left of the life grid. */
+.resistance-icon{display:inline-block;width:1.35em;height:1.35em;flex:none;vertical-align:middle}
+.hot.sheet-resistance{background:#f1f0e0;color:#392f48;display:flex;gap:1.4cqw;justify-content:flex-start;padding-inline:.42cqw;font-size:2.66cqw;border-radius:2px;line-height:1}
+.hot.sheet-resistance .resistance-icon{width:3.07cqw;height:3.07cqw}
+.hot.sheet-resistance strong{width:4.45cqw;text-align:center}
+.hot.sheet-resistance:hover,.hot.sheet-resistance:focus-visible{background:#e5ddc1;outline:2px solid #a68444;z-index:1}
+.damage-types-line{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0}
+.damage-type-badge{display:inline-flex;align-items:center;gap:6px;border:1px solid #896e45;background:#f1f0e0;color:#392f48;font-weight:700;padding:3px 7px;border-radius:6px;font-size:13px;white-space:nowrap;width:max-content}
+.resistance-list{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.resistance-item{display:flex;align-items:center;gap:5px;background:#f1f0e0;color:#392f48;padding:3px 6px;border-radius:4px;font-size:14px;min-width:37px;justify-content:space-between}
+.monster-life-resistances{display:flex;align-items:flex-start;gap:9px;min-width:0}
+.monster-life-resistances>.resistance-list{flex-direction:column;align-items:stretch;flex:0 0 auto;gap:5px;margin-top:6px}
+.monster-life-resistances>.monster-grid,.monster-life-resistances>.monster-life-editor{flex:1;min-width:0;width:auto}
+.monster-original-sheet{margin:12px 0;border:1px solid #896e45;border-radius:6px;padding:8px}
+.monster-original-sheet summary,.resisted-mold-details summary{cursor:pointer;color:#e6bf70}
+.monster-original-sheet img{width:100%;height:auto;display:block;margin-top:8px}
+.resistance-edit-list{display:grid;gap:7px;margin:12px 0}
+.resistance-edit-row{display:grid;grid-template-columns:minmax(0,1fr) 42px 38px 42px;align-items:center;gap:7px;padding:8px;border:1px solid #496785;border-radius:7px;background:#20324a}
+.resistance-edit-row>span{display:grid;gap:4px}.resistance-edit-row>strong{text-align:center;font-size:20px}
+.resistance-edit-selected{border-color:#e6bf70}.resistance-step{padding:6px;font-size:21px;min-height:42px}
+.resistance-attack-summary{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px;background:#2e263d;border:1px solid #aa8a54;border-radius:7px;color:#ffe4a1}
+.resistance-total{margin-left:auto;font-variant-numeric:tabular-nums}.resisted-mold-details{padding:8px 0}
+.resistance-reduced-cell{outline:2px solid #e6bf70;outline-offset:-2px}
+@media(max-width:460px){.resistance-edit-row{grid-template-columns:minmax(0,1fr) 38px 34px 38px;gap:5px;padding:6px}.resistance-item{min-width:32px;font-size:12px;padding:3px 5px}.monster-life-resistances{gap:5px}}
