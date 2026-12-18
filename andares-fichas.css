@@ -439,3 +439,25 @@ button.dice-launch{background:linear-gradient(145deg,#234c85,#142b50);border-col
 }
 .combat-board .board-cell.board-destination:hover {filter:brightness(1.16)}
 .combat-board .board-cell.board-unreachable {cursor:not-allowed}
+
+/* Animated token replica: one raised, softly landing step per reachable square. */
+.combat-board {position:relative;isolation:isolate}
+.combat-board .board-motion-arrival>.board-token,
+.combat-board .board-motion-arrival>.board-health-arc,
+.combat-board .board-motion-arrival>.board-initiative-number {visibility:hidden}
+.board-motion-carrier {
+ position:absolute;top:0;left:0;pointer-events:none;z-index:12;
+ will-change:transform;
+}
+.board-motion-piece {
+ position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;
+ transform-origin:50% 60%;will-change:transform;
+}
+.board-motion-piece .board-health-arc {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}
+.board-motion-piece:has(.board-health-arc) .board-token {width:78%}
+.board-motion-shadow {
+ position:absolute;left:12%;right:12%;bottom:5%;height:15%;
+ background:#15191b;border-radius:50%;filter:blur(3px);opacity:.26;
+ pointer-events:none;will-change:transform,opacity;
+}
+@media(prefers-reduced-motion:reduce){.board-motion-carrier{display:none}.combat-board .board-motion-arrival>.board-token,.combat-board .board-motion-arrival>.board-health-arc,.combat-board .board-motion-arrival>.board-initiative-number{visibility:visible}}

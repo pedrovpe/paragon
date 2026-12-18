@@ -548,6 +548,98 @@ function closeBotSheet(){if(!controllingBot())return true;if(onlineSaving||onlin
 /* Shared Andares board: server-authorized tokens and click/touch movement. */
 let boardRows=[],boardSelected=null,boardBusy=false,boardPolling=false,boardTimer=null,boardSignature='',boardTab='main',boardCells=[],boardDragging=null;
 let boardArena=null,boardEpoch=0,boardLegacy=false;
+/* Preserve the live board snapshot as authoritative; only animate confirmed movement.
+   Each token gets a persistent overlay that survives polling and board redraws. */
+const boardMotions=new Map();
+const boardMotionIdentity=t=>t?.kind==='hero'&&t.character_id?'hero:'+t.character_id:t?.kind==='monster'&&t.monster_instance?'monster:'+t.monster_instance:null;
+function boardMotionActive(t){return boardMotions.has(boardMotionIdentity(t))}
+function boardMotionVisible(){return boardTab==='combat'&&!document.hidden&&!$('boardPanel')?.hidden&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches}
+function boardMotionClear(job){
+ if(boardMotions.get(job.key)!==job)return;
+ boardMotions.delete(job.key);
+ for(const animation of job.animations||[])animation.cancel();
+ job.carrier?.remove();
+ for(const cell of boardCells)if(cell.dataset.motionKey===job.key){cell.classList.remove('board-motion-arrival');delete cell.dataset.motionKey;const t=boardRows.find(t=>t.pos===Number(cell.dataset.pos));cell.draggable=!!t&&boardCanMove(t)}
+}
+function boardMotionClearAll(){for(const job of [...boardMotions.values()])boardMotionClear(job)}
+function boardMotionCapture(rows,arena){
+ const signature=a=>a?JSON.stringify([a.revision,a.walls,a.chest]):null;
+ if(!boardCells.length||!boardMotionVisible()||signature(arena)!==signature(boardArena)){boardMotionClearAll();return}
+ const before=new Map(boardRows.map(t=>[boardMotionIdentity(t),t]));
+ const after=new Map(rows.map(t=>[boardMotionIdentity(t),t]));
+ for(const job of [...boardMotions.values()])if(!after.has(job.key))boardMotionClear(job);
+ for(const t of rows){
+  const key=boardMotionIdentity(t),old=before.get(key);
+  if(!key||!old||old.pos===t.pos)continue;
+  if(old.token!==t.token){const stale=boardMotions.get(key);if(stale)boardMotionClear(stale);continue}
+  if(boardSelected===t.token)boardSelected=null;
+  const blocked=boardRows.filter(other=>boardMotionIdentity(other)!==key&&other.pos!==t.pos).map(other=>other.pos);
+  if(arena)blocked.push(...arena.walls,arena.chest);
+  // The server already validated the move. The shortest valid route uses the same BFS
+  // as the range preview; a polling snapshot can combine several confirmed moves.
+  const route=window.AndaresMovement.path(old.pos,t.pos,80,blocked);
+  if(route.length<2){const stale=boardMotions.get(key);if(stale)boardMotionClear(stale);continue}
+  let job=boardMotions.get(key);
+  if(job&&job.target===old.pos){job.steps.push(...route.slice(1));job.target=t.pos;continue}
+  if(job)boardMotionClear(job);
+  const source=boardCells[old.pos];
+  const visual=[...source.children].filter(el=>el.matches('.board-token,.board-health-arc,.board-initiative-number')).map(el=>el.cloneNode(true));
+  if(!visual.some(el=>el.classList.contains('board-token')))continue;
+  job={key,kind:t.kind,character:t.class_id,current:old.pos,target:t.pos,steps:route.slice(1),visual,animations:[],carrier:null,running:false};
+  boardMotions.set(key,job)
+ }
+}
+function boardMotionMark(cell,t){
+ const key=boardMotionIdentity(t),moving=!!key&&boardMotions.has(key);
+ cell.classList.toggle('board-motion-arrival',moving);
+ if(moving)cell.dataset.motionKey=key;else delete cell.dataset.motionKey
+}
+function boardMotionPosition(job,pos){
+ const cell=boardCells[pos];
+ if(!cell||!cell.offsetWidth||!cell.offsetHeight)return null;
+ job.carrier.style.width=cell.offsetWidth+'px';job.carrier.style.height=cell.offsetHeight+'px';
+ return 'translate3d('+cell.offsetLeft+'px,'+cell.offsetTop+'px,0)'
+}
+async function boardMotionRun(job){
+ const host=$('combatBoard');
+ if(!boardMotionVisible()||!host||typeof host.animate!=='function'){boardMotionClear(job);return}
+ job.running=true;
+ const carrier=make('div',undefined,'board-motion-carrier'),shadow=make('span',undefined,'board-motion-shadow'),piece=make('div',undefined,'board-motion-piece');
+ carrier.setAttribute('aria-hidden','true');carrier.append(shadow,piece);piece.append(...job.visual);host.append(carrier);job.carrier=carrier;
+ // If the original hero portrait had not loaded yet, hydrate the animated copy too.
+ const img=piece.querySelector('.board-hero img');
+ if(img&&!img.getAttribute('src')){const h=pack?.heroes.find(h=>h.id===job.character);if(h)portraitUrl(h).then(url=>{if(url&&img.isConnected)img.src=url}).catch(()=>{})}
+ try{
+  const initial=boardMotionPosition(job,job.current);if(initial===null)return;
+  carrier.style.transform=initial;
+  while(job.steps.length&&boardMotions.get(job.key)===job&&boardMotionVisible()){
+   const next=job.steps.shift(),from=boardMotionPosition(job,job.current),to=boardMotionPosition(job,next);
+   if(!from||!to)break;
+   const scale=Math.max(1,job.steps.length+1),duration=Math.max(85,Math.min(220,Math.round(2500/scale)));
+   const options={duration,fill:'forwards'};
+   const motion=carrier.animate([{transform:from},{transform:to}],{...options,easing:'cubic-bezier(.22,.62,.36,1)'});
+   const lift=piece.animate([
+    {transform:'translateY(0) scale(1)',offset:0},
+    {transform:'translateY(-9%) scale(1.065)',offset:.44},
+    {transform:'translateY(1%) scale(.985)',offset:.86},
+    {transform:'translateY(0) scale(1)',offset:1}
+   ],{...options,easing:'ease-in-out'});
+   const ground=shadow.animate([{opacity:.26,transform:'scale(1)'},{opacity:.14,transform:'scale(.72)',offset:.44},{opacity:.29,transform:'scale(1.03)',offset:.86},{opacity:.26,transform:'scale(1)'}],options);
+   job.animations=[motion,lift,ground];
+   await Promise.all(job.animations.map(a=>a.finished));
+   if(boardMotions.get(job.key)!==job)break;
+   job.current=next;carrier.style.transform=to;
+   for(const animation of job.animations)animation.cancel();
+   job.animations=[];
+  }
+ }catch(e){/* A cancelled animation or a hidden tab simply reveals the confirmed destination. */}
+ finally{boardMotionClear(job)}
+}
+function boardMotionStart(){
+ for(const job of [...boardMotions.values()])if(!job.running)void boardMotionRun(job)
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)boardMotionClearAll()});
+
 
 /* Reuse Eden's exact initiative renderer, normalization and reorder behavior. */
 let initiativeOrder=[],initiativeShared=false;
@@ -597,7 +689,7 @@ function boardMovement(t){
 }
 function boardReachable(t){
  const movement=boardMovement(t);
- if(!t||!boardCanMove(t)||movement===null)return new Set();
+ if(!t||!boardCanMove(t)||boardMotionActive(t)||movement===null)return new Set();
  const blocked=boardRows.filter(x=>x.token!==t.token).map(x=>x.pos);
  if(boardArena)blocked.push(...boardArena.walls,boardArena.chest);
  return window.AndaresMovement.reachable(t.pos,movement,blocked)
@@ -633,19 +725,19 @@ function syncOwnBoardState(){
  if(t?.own_state)adoptOwnState(onlineRecord,{revision:t.hero_revision,state:t.own_state})
 }
 
-function boardApply(data){const rows=Array.isArray(data)?data:data?.tokens;if(!Array.isArray(rows))throw Error('Tabuleiro inválido');const arena=Array.isArray(data)?boardArena:data.arena;if(arena&&(!Array.isArray(arena.walls)||!Array.isArray(arena.heroes)||!Array.isArray(arena.monsters)||!Number.isInteger(arena.chest)))throw Error('Arena inválida');if(arena?.revision!==boardArena?.revision)boardSelected=null;boardRows=rows;boardArena=arena||null;applyBuffSnapshot(data);applyInitiative(data,rows);boardSignature=JSON.stringify({tokens:boardRows,arena:boardArena,initiative:initiativeOrder,initiativeShared,buffs:activeBuffs});syncOwnBoardState();}
+function boardApply(data){const rows=Array.isArray(data)?data:data?.tokens;if(!Array.isArray(rows))throw Error('Tabuleiro inválido');const arena=Array.isArray(data)?boardArena:data.arena;if(arena&&(!Array.isArray(arena.walls)||!Array.isArray(arena.heroes)||!Array.isArray(arena.monsters)||!Number.isInteger(arena.chest)))throw Error('Arena inválida');if(arena?.revision!==boardArena?.revision)boardSelected=null;boardMotionCapture(rows,arena);boardRows=rows;boardArena=arena||null;applyBuffSnapshot(data);applyInitiative(data,rows);boardSignature=JSON.stringify({tokens:boardRows,arena:boardArena,initiative:initiativeOrder,initiativeShared,buffs:activeBuffs});syncOwnBoardState();}
 function boardMessage(t){$('boardStatus').textContent=t||'';if($('monsterStatus'))$('monsterStatus').textContent=t||''}
 function boardCanMove(t){return onlineCtx.role==='mestre'||(t.kind==='hero'&&t.mine===true&&t.character_id===onlineRecord?.id)}
 let shopController=null;
-function boardShow(tab){if(!onlineCtx)return;if(controllingBot()&&!closeBotSheet())return;if(tab==='combat'&&onlineCtx.role==='jogador'&&!onlineRecord)return;boardTab=tab;const master=onlineCtx.role==='mestre';$('boardPanel').hidden=tab!=='combat';$('onlineMaster').hidden=!master||tab!=='main';$('app').hidden=master||!onlineRecord||tab!=='main';if($('shopPanel')){$('shopPanel').hidden=tab!=='shop';$('boardShopTab').setAttribute('aria-pressed',String(tab==='shop'));if(tab==='shop')shopController?.show();else shopController?.hide()}$('boardMainTab').setAttribute('aria-pressed',String(tab==='main'));$('boardCombatTab').setAttribute('aria-pressed',String(tab==='combat'));if(tab==='combat'){boardDraw();boardRefresh(true)}else if(master&&tab==='main')drawMonsterCatalog()}
+function boardShow(tab){if(!onlineCtx)return;if(controllingBot()&&!closeBotSheet())return;if(tab==='combat'&&onlineCtx.role==='jogador'&&!onlineRecord)return;boardTab=tab;if(tab!=='combat')boardMotionClearAll();const master=onlineCtx.role==='mestre';$('boardPanel').hidden=tab!=='combat';$('onlineMaster').hidden=!master||tab!=='main';$('app').hidden=master||!onlineRecord||tab!=='main';if($('shopPanel')){$('shopPanel').hidden=tab!=='shop';$('boardShopTab').setAttribute('aria-pressed',String(tab==='shop'));if(tab==='shop')shopController?.show();else shopController?.hide()}$('boardMainTab').setAttribute('aria-pressed',String(tab==='main'));$('boardCombatTab').setAttribute('aria-pressed',String(tab==='combat'));if(tab==='combat'){boardDraw();boardRefresh(true)}else if(master&&tab==='main')drawMonsterCatalog()}
 function boardInit(){if(boardCells.length){$('boardTabs').hidden=false;if(!boardTimer)boardTimer=setInterval(()=>{if(!document.hidden)boardRefresh()},1200);return}$('boardTabs').hidden=false;if(onlineCtx.role==='mestre'){$('monsterSearch').oninput=drawMonsterCatalog;$('monsterLevel').onchange=drawMonsterCatalog;} $('boardMainTab').textContent=onlineCtx.role==='mestre'?'Monstros':'Ficha';$('boardMainTab').onclick=()=>boardShow('main');$('boardCombatTab').onclick=()=>boardShow('combat');if($('boardShopTab'))$('boardShopTab').onclick=()=>boardShow('shop');$('boardControls').hidden=onlineCtx.role!=='mestre';if($('masterRollDice'))$('masterRollDice').hidden=onlineCtx.role!=='mestre';for(let i=0;i<81;i++){const cell=btn('',()=>boardClick(i),'board-cell');cell.dataset.pos=String(i);cell.setAttribute('aria-label','Linha '+(Math.floor(i/9)+1)+', coluna '+(i%9+1));cell.ondragover=e=>{if(boardDragging&&boardReachable(boardRows.find(t=>t.token===boardDragging)).has(i)&&!boardBusy)e.preventDefault()};cell.ondrop=e=>{e.preventDefault();if(boardDragging){const id=boardDragging;boardDragging=null;boardMove(id,i)}};$('combatBoard').append(cell);boardCells.push(cell)}boardDraw();boardTimer=setInterval(()=>{if(!document.hidden)boardRefresh()},1200);boardRefresh(true)}
-function boardDraw(){if(!boardCells.length)return;const byPos=new Map(boardRows.map(t=>[t.pos,t]));if(boardSelected&&!boardRows.some(t=>t.token===boardSelected&&boardCanMove(t)))boardSelected=null;for(let i=0;i<81;i++){const cell=boardCells[i],t=byPos.get(i),wall=!!boardArena?.walls.includes(i),chest=boardArena?.chest===i;cell.replaceChildren();cell.classList.toggle('arena-wall',wall);cell.classList.toggle('arena-chest',chest);cell.draggable=!!t&&boardCanMove(t);cell.ondragstart=e=>{if(!t||!boardCanMove(t)){e.preventDefault();return}boardDragging=t.token;boardSelected=t.token;boardPaintRange(t);e.dataTransfer.setData('text/plain',t.token);e.dataTransfer.effectAllowed='move'};cell.ondragend=()=>{boardDragging=null};if(!t){const coordinate=' · linha '+(Math.floor(i/9)+1)+', coluna '+(i%9+1);if(wall){cell.title='Parede';}else if(chest){cell.title='Baú';const icon=make('span',undefined,'arena-chest-icon');icon.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 21V15Q5 7 14 7H34Q43 7 43 15V21" fill="#b47b35" stroke="#4d331c" stroke-width="3"/><rect x="5" y="21" width="38" height="21" rx="3" fill="#865023" stroke="#4d331c" stroke-width="3"/><path d="M12 8V41M36 8V41M5 21H43" stroke="#e8b95e" stroke-width="4"/><rect x="20" y="18" width="8" height="13" rx="2" fill="#f0cc74" stroke="#5b3c1e" stroke-width="2"/></svg>';cell.append(icon)}else{cell.title='Casa livre';if(boardArena&&onlineCtx.role==='mestre'){const hi=boardArena.heroes.indexOf(i),mi=boardArena.monsters.indexOf(i);const id=hi>=0?'H'+(hi+1):mi>=0?'M'+(mi+1):null;if(id&&!boardRows.some(r=>r.token===id)){cell.append(make('span',id,'arena-spawn '+(hi>=0?'spawn-hero':'spawn-monster')));cell.title='Nascimento '+id}}}cell.setAttribute('aria-label',cell.title+coordinate);continue}const token=make('span',undefined,'board-token '+(t.kind==='hero'?'board-hero':'board-monster'));token.classList.toggle('board-defeated',tokenDefeated(t));const label=make('span',t.token,'board-token-label');if(t.kind==='hero'){const h=pack?.heroes.find(h=>h.id===t.class_id);if(h){const img=make('img');img.alt='';token.append(img);portraitUrl(h).then(url=>{if(url)img.src=url})}}else{const m=monsterById(t.monster_id);if(m){token.classList.add('board-monster-portrait');token.append(monsterPortrait(m,'board-monster-image'))}}token.append(label);cell.append(token);const hpArc=boardHealthArc(t);if(hpArc)cell.append(hpArc);const number=initiativeBadge(t,'board-initiative-number');if(number)cell.append(number);cell.title=t.token+' · '+(t.name||t.token)+(tokenDefeated(t)?' · Derrotado':'')+(boardCanMove(t)?' · Movimentável':'');cell.setAttribute('aria-label',cell.title+(boardHealthRatio(t)===null?'':' · vida '+Math.round(boardHealthRatio(t)*100)+'%')+' · linha '+(Math.floor(i/9)+1)+', coluna '+(i%9+1))}const heroes=boardRows.filter(t=>t.kind==='hero').length,monsters=boardRows.filter(t=>t.kind==='monster').length;boardPaintRange(boardRows.find(t=>t.token===boardSelected));$('boardArenaLegend').hidden=!boardArena;drawInitiative();drawBoardRoster();drawBotRoster();if(onlineCtx.role==='mestre'){drawMonsterCatalog();const c=$('boardControls');c.replaceChildren();const generate=btn('⟳ Gerar nova sala',boardGenerate,'arena-generate');generate.disabled=boardBusy;const count=make('select');count.setAttribute('aria-label','Quantidade de monstros sorteados');for(let n=0;n<=4;n++){const o=make('option',n===0?'1–4 monstros (aleatório)':n+' '+(n===1?'monstro':'monstros'));o.value=String(n);count.append(o)}count.value=String(encounterCount);count.disabled=boardBusy;count.onchange=()=>encounterCount=Number(count.value);const add=btn('+ Escolher monstro',()=>boardShow('main'),'board-monster-control');add.disabled=boardBusy||monsters>=4;const bot=btn('+ Bot aliado',openBotPicker,'bot-add');bot.disabled=boardBusy||heroes>=4;c.append(generate,count,add,bot)}}
+function boardDraw(){if(!boardCells.length)return;const byPos=new Map(boardRows.map(t=>[t.pos,t]));if(boardSelected&&!boardRows.some(t=>t.token===boardSelected&&boardCanMove(t)))boardSelected=null;for(let i=0;i<81;i++){const cell=boardCells[i],t=byPos.get(i),wall=!!boardArena?.walls.includes(i),chest=boardArena?.chest===i;cell.replaceChildren();boardMotionMark(cell,t);cell.classList.toggle('arena-wall',wall);cell.classList.toggle('arena-chest',chest);cell.draggable=!!t&&boardCanMove(t)&&!boardMotionActive(t);cell.ondragstart=e=>{if(!t||!boardCanMove(t)||boardMotionActive(t)){e.preventDefault();return}boardDragging=t.token;boardSelected=t.token;boardPaintRange(t);e.dataTransfer.setData('text/plain',t.token);e.dataTransfer.effectAllowed='move'};cell.ondragend=()=>{boardDragging=null};if(!t){const coordinate=' · linha '+(Math.floor(i/9)+1)+', coluna '+(i%9+1);if(wall){cell.title='Parede';}else if(chest){cell.title='Baú';const icon=make('span',undefined,'arena-chest-icon');icon.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 21V15Q5 7 14 7H34Q43 7 43 15V21" fill="#b47b35" stroke="#4d331c" stroke-width="3"/><rect x="5" y="21" width="38" height="21" rx="3" fill="#865023" stroke="#4d331c" stroke-width="3"/><path d="M12 8V41M36 8V41M5 21H43" stroke="#e8b95e" stroke-width="4"/><rect x="20" y="18" width="8" height="13" rx="2" fill="#f0cc74" stroke="#5b3c1e" stroke-width="2"/></svg>';cell.append(icon)}else{cell.title='Casa livre';if(boardArena&&onlineCtx.role==='mestre'){const hi=boardArena.heroes.indexOf(i),mi=boardArena.monsters.indexOf(i);const id=hi>=0?'H'+(hi+1):mi>=0?'M'+(mi+1):null;if(id&&!boardRows.some(r=>r.token===id)){cell.append(make('span',id,'arena-spawn '+(hi>=0?'spawn-hero':'spawn-monster')));cell.title='Nascimento '+id}}}cell.setAttribute('aria-label',cell.title+coordinate);continue}const token=make('span',undefined,'board-token '+(t.kind==='hero'?'board-hero':'board-monster'));token.classList.toggle('board-defeated',tokenDefeated(t));const label=make('span',t.token,'board-token-label');if(t.kind==='hero'){const h=pack?.heroes.find(h=>h.id===t.class_id);if(h){const img=make('img');img.alt='';token.append(img);portraitUrl(h).then(url=>{if(url)img.src=url})}}else{const m=monsterById(t.monster_id);if(m){token.classList.add('board-monster-portrait');token.append(monsterPortrait(m,'board-monster-image'))}}token.append(label);cell.append(token);const hpArc=boardHealthArc(t);if(hpArc)cell.append(hpArc);const number=initiativeBadge(t,'board-initiative-number');if(number)cell.append(number);cell.title=t.token+' · '+(t.name||t.token)+(tokenDefeated(t)?' · Derrotado':'')+(boardCanMove(t)?' · Movimentável':'');cell.setAttribute('aria-label',cell.title+(boardHealthRatio(t)===null?'':' · vida '+Math.round(boardHealthRatio(t)*100)+'%')+' · linha '+(Math.floor(i/9)+1)+', coluna '+(i%9+1))}const heroes=boardRows.filter(t=>t.kind==='hero').length,monsters=boardRows.filter(t=>t.kind==='monster').length;boardPaintRange(boardRows.find(t=>t.token===boardSelected));$('boardArenaLegend').hidden=!boardArena;drawInitiative();drawBoardRoster();drawBotRoster();if(onlineCtx.role==='mestre'){drawMonsterCatalog();const c=$('boardControls');c.replaceChildren();const generate=btn('⟳ Gerar nova sala',boardGenerate,'arena-generate');generate.disabled=boardBusy;const count=make('select');count.setAttribute('aria-label','Quantidade de monstros sorteados');for(let n=0;n<=4;n++){const o=make('option',n===0?'1–4 monstros (aleatório)':n+' '+(n===1?'monstro':'monstros'));o.value=String(n);count.append(o)}count.value=String(encounterCount);count.disabled=boardBusy;count.onchange=()=>encounterCount=Number(count.value);const add=btn('+ Escolher monstro',()=>boardShow('main'),'board-monster-control');add.disabled=boardBusy||monsters>=4;const bot=btn('+ Bot aliado',openBotPicker,'bot-add');bot.disabled=boardBusy||heroes>=4;c.append(generate,count,add,bot)}boardMotionStart()}
 async function boardRefresh(force=false){if(!onlineCtx||boardBusy||boardPolling)return;boardPolling=true;const epoch=boardEpoch;try{let data;try{data=await onlineRPC('andares_board_state');boardLegacy=false}catch(e){if(e?.code!=='PGRST202'&&e?.code!=='42883')throw e;data=await onlineRPC('andares_board_read');boardLegacy=true}if(epoch!==boardEpoch||boardBusy)return;const prev=boardSignature;boardApply(data);if(force||prev!==boardSignature)boardDraw();if(boardTab==='combat'&&!boardLegacy)boardMessage('')}catch(e){if(epoch===boardEpoch)boardMessage('Combate indisponível: '+window.EdenRooms.message(e))}finally{boardPolling=false}}
 let lastBoardError='',lastAttackResult=null;
 async function boardAction(fn,args){if(boardBusy)return false;lastBoardError='';lastAttackResult=null;boardBusy=true;boardEpoch++;boardDraw();try{const data=await onlineRPC(fn,args);lastAttackResult=data?.attack_result||null;boardApply(data);boardMessage('');return true}catch(e){lastBoardError=fn.startsWith('andares_bot_')&&['PGRST202','42883','42703','42702'].includes(e?.code)?'Execute a versão corrigida de andares-bots-aliados-supabase.sql no Supabase. Detalhe: '+(e.message||e.code):window.EdenRooms.message(e);boardMessage(lastBoardError);return false}finally{boardBusy=false;boardDraw()}}
 async function boardGenerate(){if(boardBusy||onlineCtx.role!=='mestre')return;if(!confirm('Gerar uma nova sala? Paredes, baú, posições e monstros atuais serão substituídos por um encontro aleatório de Nível 1. Os personagens serão preservados.'))return;if(await boardAction('andares_board_generate_encounter',{p_count:encounterCount})){boardSelected=null;boardDraw()}}
-function boardClick(pos){if(boardBusy||boardBlocked(pos))return;const t=boardRows.find(x=>x.pos===pos);if(t){if(boardCanMove(t)){boardSelected=boardSelected===t.token?null:t.token;boardDraw()}return}if(boardSelected&&boardReachable(boardRows.find(t=>t.token===boardSelected)).has(pos))boardMove(boardSelected,pos)}
-async function boardMove(id,pos){const t=boardRows.find(x=>x.token===id);if(boardBusy||!t||!boardCanMove(t)||!boardReachable(t).has(pos))return;const ok=await boardAction('andares_board_move',{p_token:id,p_pos:pos});if(ok){boardSelected=null;boardDraw()}}
+function boardClick(pos){if(boardBusy||boardBlocked(pos))return;const t=boardRows.find(x=>x.pos===pos);if(t){if(boardCanMove(t)&&!boardMotionActive(t)){boardSelected=boardSelected===t.token?null:t.token;boardDraw()}return}if(boardSelected&&boardReachable(boardRows.find(t=>t.token===boardSelected)).has(pos))boardMove(boardSelected,pos)}
+async function boardMove(id,pos){const t=boardRows.find(x=>x.token===id);if(boardBusy||!t||!boardCanMove(t)||boardMotionActive(t)||!boardReachable(t).has(pos))return;const ok=await boardAction('andares_board_move',{p_token:id,p_pos:pos});if(ok){boardSelected=null;boardDraw()}}
 async function boardMonster(id,add){if(onlineCtx.role!=='mestre')return;await boardAction('andares_board_monster',{p_token:id,p_add:add})}
 async function boardRegister(r,tab='main'){try{boardEpoch++;const data=await onlineRPC('andares_board_select',{p_character:r.id});if(onlineRecord?.id!==r.id)return;boardApply(data);boardInit();boardShow(tab);boardDraw()}catch(e){if(onlineRecord?.id!==r.id)return;$('boardTabs').hidden=false;boardInit();boardShow(tab);boardMessage('Não foi possível posicionar seu herói: '+window.EdenRooms.message(e));onlineStatus('Ficha aberta. Combate: '+window.EdenRooms.message(e))}}
 
