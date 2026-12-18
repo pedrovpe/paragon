@@ -461,3 +461,17 @@ button.dice-launch{background:linear-gradient(145deg,#234c85,#142b50);border-col
  pointer-events:none;will-change:transform,opacity;
 }
 @media(prefers-reduced-motion:reduce){.board-motion-carrier{display:none}.combat-board .board-motion-arrival>.board-token,.combat-board .board-motion-arrival>.board-health-arc,.combat-board .board-motion-arrival>.board-initiative-number{visibility:visible}}
+
+/* Shared chest: a compact badge at the lower edge of its carrier. */
+.board-chest-badge{
+ position:absolute;right:2%;bottom:0;width:29%;max-width:30px;aspect-ratio:1;
+ display:grid;place-items:center;padding:1px;border-radius:5px;
+ background:#372819;border:1px solid #e5b75f;box-shadow:0 1px 3px #0009;
+ pointer-events:none;z-index:4;
+}
+.board-chest-badge svg{display:block;width:100%;height:100%}
+.combat-board .board-motion-arrival>.board-chest-badge{visibility:hidden}
+.combat-board .board-cell.arena-chest.board-destination-hero{cursor:pointer}
+@media(prefers-reduced-motion:reduce){.combat-board .board-motion-arrival>.board-chest-badge{visibility:visible}}
+
+.combat-board .arena-chest-icon{position:relative;z-index:5}
