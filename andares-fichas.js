@@ -770,7 +770,12 @@ function syncOwnBoardState(){
  if(t?.own_state)adoptOwnState(onlineRecord,{revision:t.hero_revision,state:t.own_state})
 }
 
-function boardApply(data){const rows=Array.isArray(data)?data:data?.tokens;if(!Array.isArray(rows))throw Error('Tabuleiro inválido');const arena=Array.isArray(data)?boardArena:data.arena;if(arena&&(!Array.isArray(arena.walls)||!Array.isArray(arena.heroes)||!Array.isArray(arena.monsters)||!Number.isInteger(arena.chest)))throw Error('Arena inválida');if(arena?.revision!==boardArena?.revision)boardSelected=null;boardChestCapture(rows,arena);boardMotionCapture(rows,arena);boardRows=rows;boardArena=arena||null;applyBuffSnapshot(data);applyInitiative(data,rows);boardSignature=JSON.stringify({tokens:boardRows,arena:boardArena,initiative:initiativeOrder,initiativeShared,buffs:activeBuffs});syncOwnBoardState();}
+let damageVisualController=null;
+function receiveDamageVisual(data,arena){
+ if(!Array.isArray(data?.damage_events)||!window.AndaresDamageVisual||!onlineCtx)return;
+ try{damageVisualController??=window.AndaresDamageVisual.create({renderCell,portrait:person=>{if(person.kind==='monster'){const m=monsterById(person.monster_id);return m?monsterPortrait(m):null}const h=pack?.heroes.find(h=>String(h.id)===String(person.class_id));return h?onlinePortrait(h):null}});damageVisualController.receive(data.damage_events,onlineCtx.room.room,arena?.revision??null)}catch(e){console.warn('Animação de dano indisponível',e)}
+}
+function boardApply(data){const rows=Array.isArray(data)?data:data?.tokens;if(!Array.isArray(rows))throw Error('Tabuleiro inválido');const arena=Array.isArray(data)?boardArena:data.arena;if(arena&&(!Array.isArray(arena.walls)||!Array.isArray(arena.heroes)||!Array.isArray(arena.monsters)||!Number.isInteger(arena.chest)))throw Error('Arena inválida');if(arena?.revision!==boardArena?.revision)boardSelected=null;boardChestCapture(rows,arena);boardMotionCapture(rows,arena);boardRows=rows;boardArena=arena||null;applyBuffSnapshot(data);applyInitiative(data,rows);boardSignature=JSON.stringify({tokens:boardRows,arena:boardArena,initiative:initiativeOrder,initiativeShared,buffs:activeBuffs});syncOwnBoardState();receiveDamageVisual(data,boardArena);}
 function boardMessage(t){$('boardStatus').textContent=t||'';if($('monsterStatus'))$('monsterStatus').textContent=t||''}
 function boardCanMove(t){return onlineCtx.role==='mestre'||(t.kind==='hero'&&t.mine===true&&t.character_id===onlineRecord?.id)}
 let shopController=null;
@@ -971,6 +976,7 @@ if(onlineMode)setInterval(()=>{if(!document.hidden)inventoryRefresh()},1200);
 
 if(onlineMode)onlineStart();else (async()=>{try{const r=await fetch('./andares-fichas.json',{cache:'no-cache'});if(r.ok){activate(await r.json());return}}catch{}try{const p=await stored();if(p){activate(p);return}}catch{}$('importStatus').textContent='Não foi possível carregar as fichas do servidor. Tente recarregar a página ou importe um pacote local.'})();
 })();
+
 
 
 

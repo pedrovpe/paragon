@@ -475,3 +475,43 @@ button.dice-launch{background:linear-gradient(145deg,#234c85,#142b50);border-col
 @media(prefers-reduced-motion:reduce){.combat-board .board-motion-arrival>.board-chest-badge{visibility:visible}}
 
 .combat-board .arena-chest-icon{position:relative;z-index:5}
+
+
+/* Shared damage replay: an independent modal above the combat or character sheet. */
+dialog.damage-replay{width:min(92vw,465px);max-height:94dvh;border:1px solid #b18d59;border-radius:18px;padding:18px 20px 16px;overflow:auto;color:#f7f0df;background:radial-gradient(ellipse at 50% 0,#293a50 0,#172a42 36%,#101b30 100%);box-shadow:0 18px 70px #000a,0 0 22px #a3503828;animation:damageReplayOpen .26s ease-out;font-family:inherit}
+dialog.damage-replay::backdrop{background:#050912af;backdrop-filter:blur(3px)}
+.damage-replay-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 0 7px;padding:0;background:none;border:0;position:static}
+.damage-replay-headcopy{min-width:0}.damage-replay-title{margin:0;font:700 clamp(18px,4.4vw,25px)/1.15 Georgia,serif;color:#f4e6c4;overflow-wrap:anywhere}
+.damage-replay-vitals{margin-top:5px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;color:#a9d5ac}
+.damage-replay-skip{font-size:12px;padding:7px 10px;border:1px solid #766e62;background:#172439;color:#e2d7c5;border-radius:8px;flex:none}
+.damage-replay-result{display:flex;gap:7px;justify-content:center;align-items:baseline;min-height:49px;flex-wrap:wrap;margin:7px 0 2px;font-variant-numeric:tabular-nums}
+.damage-replay-damage{color:#fd846e;font:700 clamp(27px,7vw,39px)/1.2 Georgia,serif;text-shadow:0 0 15px #cc38266b}
+.damage-replay-shield{color:#7bc8ff;font-size:15px;font-weight:700}
+.damage-replay-result-in{animation:damageReplayResult .4s ease-out}
+.damage-replay-grid.modal-grid{margin:5px auto 15px;width:min(100%,32dvh,340px);gap:3px;padding:6px;border:1px solid #a68b60;box-shadow:0 8px 24px #03060a70;border-radius:10px;background:#0a1525}
+.damage-replay-cell.cell{position:relative;transition:background-color .19s,opacity .3s,border-color .3s;overflow:visible;isolation:isolate;font-size:clamp(10px,3vw,15px)}
+.damage-replay-cell.cell.damage-replay-gone{background:#152131!important;color:transparent;border-color:#344050;border-style:dashed;opacity:.74}
+.damage-replay-cell.damage-replay-impact{animation:damageReplayHit .54s ease-out;z-index:2}
+.damage-replay-cell.damage-replay-protection-impact{animation:damageReplayShield .54s ease-out;z-index:2}
+.damage-replay-cell.damage-replay-impact::after,.damage-replay-cell.damage-replay-protection-impact::after{content:'';position:absolute;inset:-3px;background:radial-gradient(circle,#fff7dfb5,#ff613c70 30%,transparent 70%);border-radius:50%;pointer-events:none;animation:damageReplaySpark .45s ease-out forwards}
+.damage-replay-cell.damage-replay-protection-impact::after{background:radial-gradient(circle,#ddf5ffb5,#39a5ff90 30%,transparent 70%)}
+.damage-replay-float{position:absolute;z-index:5;inset:0;display:grid;place-items:center;font-weight:900;color:#fff1c8;text-shadow:0 2px 4px #861b16,0 0 4px #ff4b28;pointer-events:none;animation:damageReplayFloat .75s ease-out forwards}
+.damage-replay-float.is-shield{color:#c3edff;text-shadow:0 2px 4px #174c88,0 0 4px #35aaff}.damage-replay-float.is-extra{left:40%;font-size:10px}
+.damage-replay-route{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);gap:9px;align-items:start;justify-content:center;margin:9px auto 2px;width:min(100%,350px)}
+.damage-replay-person{display:flex;align-items:center;flex-direction:column;min-width:0;text-align:center;gap:4px}
+.damage-replay-portrait{display:grid;place-items:center;width:67px;height:67px;border:2px solid #b89a64;border-radius:50%;background:#293c50;overflow:hidden;box-shadow:0 4px 14px #0008}
+.damage-replay-person.target .damage-replay-portrait{border-color:#ed846e}
+.damage-replay-portrait .online-portrait,.damage-replay-portrait .monster-portrait{width:100%;height:100%;border:0;border-radius:50%;margin:0;aspect-ratio:1;flex:none;position:relative}
+.damage-replay-portrait .online-portrait img{width:100%;height:100%;object-fit:cover}
+.damage-replay-initial{font:700 24px Georgia,serif;color:#e4cfaa}.damage-replay-name{font-size:13px;line-height:1.25;overflow-wrap:anywhere;max-width:100%;text-align:center;color:#f6ead0}
+.damage-replay-role{font-size:11px;color:#adbacf}.damage-replay-arrow{font-size:36px;font-weight:700;color:#e8ba81;line-height:1;text-align:center;margin-top:15px;text-shadow:0 0 10px #d4753b80}
+.damage-replay-footer{height:17px;min-height:17px;margin:7px 0 0;text-align:center;font-size:13px;font-weight:bold;color:#f1b787}
+.damage-replay-footer.is-defeated{color:#ff8d78}
+@keyframes damageReplayOpen{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+@keyframes damageReplayResult{from{opacity:.25;transform:scale(.84)}to{opacity:1;transform:scale(1)}}
+@keyframes damageReplayHit{0%,100%{transform:scale(1)}26%{transform:scale(1.12);box-shadow:0 0 13px 3px #ff624a;filter:brightness(1.8)}}
+@keyframes damageReplayShield{0%,100%{transform:scale(1)}26%{transform:scale(1.10);box-shadow:0 0 12px 2px #5abfff;filter:brightness(1.6)}}
+@keyframes damageReplaySpark{from{opacity:1;transform:scale(.7)}to{opacity:0;transform:scale(1.5)}}
+@keyframes damageReplayFloat{0%{opacity:1;transform:translateY(0)}75%{opacity:1}100%{opacity:0;transform:translateY(-24px)}}
+@media(max-width:480px){dialog.damage-replay{padding:14px 15px}.damage-replay-grid.modal-grid{gap:2px;width:min(100%,39dvh,330px)}.damage-replay-portrait{width:60px;height:60px}.damage-replay-route{grid-template-columns:minmax(0,1fr) 35px minmax(0,1fr)}.damage-replay-arrow{font-size:31px}}
+@media(prefers-reduced-motion:reduce){dialog.damage-replay,.damage-replay-result-in,.damage-replay-cell.damage-replay-impact,.damage-replay-cell.damage-replay-protection-impact,.damage-replay-cell.damage-replay-impact::after,.damage-replay-cell.damage-replay-protection-impact::after,.damage-replay-float{animation:none!important}.damage-replay-float{display:none}.damage-replay-cell.cell{transition:none}}

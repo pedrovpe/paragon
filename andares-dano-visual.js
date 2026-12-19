@@ -1,0 +1,106 @@
+/* Andares — shared, authoritative damage replay. No combat state is modified here. */
+(function(){
+ 'use strict';
+ const isGrid=a=>Array.isArray(a)&&a.length===81&&a.every(v=>Number.isInteger(v)&&v>=0&&v<=9);
+ const total=a=>a.reduce((n,v)=>n+v,0);
+ const isActor=a=>a&&typeof a.name==='string'&&['hero','monster'].includes(a.kind)&&typeof a.token==='string';
+ function valid(e){
+  if(!e||!Number.isSafeInteger(e.id)||!isActor(e.attacker)||!isActor(e.target)||![e.before,e.after,e.max,e.shieldBefore,e.shieldAfter].every(isGrid))return false;
+  return e.before.every((v,i)=>v>=e.after[i]&&v<=e.max[i]&&e.shieldBefore[i]>=e.shieldAfter[i])&&
+   e.lost===total(e.before)-total(e.after)&&e.blocked===total(e.shieldBefore)-total(e.shieldAfter)&&e.lost+e.blocked>0;
+ }
+ function element(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
+ function create({portrait,renderCell}){
+  let roomKey=null,arenaKey=null,initialized=false,lastId=0,queue=[],current=null,dialog=null,timers=[],scheduled=false;
+  const reducedMotion=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  function later(fn,ms){const t=setTimeout(fn,ms);timers.push(t);return t}
+  function clearTimers(){for(const id of timers)clearTimeout(id);timers=[];scheduled=false}
+  function closeDialog(){if(dialog?.open)dialog.close()}
+  function reset(){clearTimers();queue=[];current=null;closeDialog()}
+  function finish(){if(!current)return;clearTimers();current=null;closeDialog();schedule()}
+  function schedule(){if(!scheduled&&!current&&queue.length){scheduled=true;later(()=>{scheduled=false;play()},100)}}
+  function getDialog(){
+   if(dialog)return dialog;
+   dialog=element('dialog','damage-replay');dialog.id='damageReplayDialog';dialog.setAttribute('aria-labelledby','damageReplayTitle');
+   dialog.addEventListener('cancel',e=>{e.preventDefault();finish()});
+   // If another component or browser closes it, don't leave the queue stuck.
+   dialog.addEventListener('close',()=>{if(current&&!dialog.open)finish()});
+   document.body.append(dialog);return dialog
+  }
+  function identity(person,role){
+   const node=element('div','damage-replay-person '+role);
+   const frame=element('div','damage-replay-portrait');
+   let img;
+   try{img=portrait(person)}catch{}
+   frame.append(img||element('span','damage-replay-initial',person.name.slice(0,1).toUpperCase()));
+   const name=element('strong','damage-replay-name',person.name);
+   const label=element('span','damage-replay-role',role==='attacker'?'Atacante':'Alvo');
+   node.append(frame,name,label);return node
+  }
+  function play(){
+   if(current||!queue.length)return;
+   const event=queue.shift();current=event;
+   const d=getDialog();d.replaceChildren();
+   const top=element('header','damage-replay-header'),head=element('div','damage-replay-headcopy');
+   const title=element('h2','damage-replay-title',event.target.name);title.id='damageReplayTitle';
+   const sub=element('div','damage-replay-vitals',total(event.before)+' / '+total(event.max)+' PV');
+   head.append(title,sub);
+   const skip=element('button','damage-replay-skip','Pular');skip.type='button';skip.addEventListener('click',finish);top.append(head,skip);
+   const result=element('div','damage-replay-result'),points=element('strong','damage-replay-damage',event.lost?'−'+event.lost+' PV':'0 PV');
+   result.append(points);
+   if(event.blocked)result.append(element('span','damage-replay-shield','−'+event.blocked+' proteção'));
+   const grid=element('div','damage-replay-grid modal-grid');grid.setAttribute('role','img');
+   const cells=[],hits=[];
+   function cellRender(i,life,shield){
+    const c=cells[i];renderCell(c,life,event.max[i],shield);
+    c.classList.toggle('damage-replay-gone',event.max[i]>0&&life===0&&shield===0);
+    if(event.max[i]>0&&life===0&&shield===0)c.textContent='';
+   }
+   for(let i=0;i<81;i++){
+    const c=element('span','cell damage-replay-cell');cells.push(c);grid.append(c);cellRender(i,event.before[i],event.shieldBefore[i]);
+    if(event.before[i]!==event.after[i]||event.shieldBefore[i]!==event.shieldAfter[i])hits.push(i)
+   }
+   grid.setAttribute('aria-label','Grid de vida antes do dano: '+total(event.before)+' PV.');
+   const route=element('div','damage-replay-route'),arrow=element('span','damage-replay-arrow','→');arrow.setAttribute('aria-hidden','true');
+   route.append(identity(event.attacker,'attacker'),arrow,identity(event.target,'target'));
+   const footer=element('p','damage-replay-footer','');
+   footer.setAttribute('role','status');
+   d.append(top,result,grid,route,footer);
+   try{d.showModal()}catch{current=null;queue=[];return}
+   result.classList.add('damage-replay-result-in');
+   const instant=reducedMotion(),pause=instant?100:450,step=instant?0:Math.min(45,Math.floor(330/Math.max(1,hits.length)));
+   hits.forEach((i,index)=>{
+    later(()=>{
+     if(current!==event)return;
+     const c=cells[i],l=event.before[i]-event.after[i],sh=event.shieldBefore[i]-event.shieldAfter[i];
+     c.classList.add(l?'damage-replay-impact':'damage-replay-protection-impact');
+     later(()=>{
+      if(current!==event)return;
+      cellRender(i,event.after[i],event.shieldAfter[i]);
+      const float=element('span','damage-replay-float'+(!l?' is-shield':''),'−'+(l||sh));
+      c.append(float);
+      if(l&&sh)c.append(element('span','damage-replay-float is-shield is-extra','−'+sh));
+     },instant?0:150);
+    },pause+step*index)
+   });
+   later(()=>{
+    if(current!==event)return;
+    sub.textContent=total(event.after)+' / '+total(event.max)+' PV';
+    grid.setAttribute('aria-label','Grid de vida após o dano: '+total(event.after)+' PV.');
+    if(total(event.after)===0){footer.textContent='Derrotado';footer.classList.add('is-defeated')}
+   },pause+step*hits.length+(instant?20:180));
+   later(finish,instant?1550:2650)
+  }
+  function receive(events,room,arena){
+   if(!Array.isArray(events))return;
+   const list=events.filter(valid).sort((a,b)=>a.id-b.id);
+   if(roomKey!==room){reset();roomKey=room;arenaKey=arena;initialized=false;lastId=0}
+   if(!initialized){initialized=true;lastId=list.reduce((n,e)=>Math.max(n,e.id),0);arenaKey=arena;return}
+   if(arenaKey!==arena){reset();arenaKey=arena}
+   for(const e of list){if(e.id<=lastId)continue;lastId=e.id;queue.push(e)}
+   schedule()
+  }
+  return {receive,reset};
+ }
+ window.AndaresDamageVisual={create,valid};
+})();
