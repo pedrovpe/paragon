@@ -532,19 +532,52 @@ dialog.damage-replay.is-heal{background:radial-gradient(ellipse at 50% 0,#284f40
 @keyframes healReplayImpact{0%{transform:scale(.85);filter:brightness(1.2)}35%{transform:scale(1.16);filter:brightness(1.8);box-shadow:0 0 12px #8df9a8}100%{transform:scale(1);filter:none}}
 @media(prefers-reduced-motion:reduce){.damage-replay-cell.damage-replay-heal-impact,.damage-replay-cell.damage-replay-heal-impact::after{animation:none!important}}
 
-/* Fatal blow: the authoritative final grid splits visually along a diagonal. */
+/* Fatal blow: short anticipation, a single diagonal impact, then a readable finish. */
+dialog.damage-replay.fatal-windup .damage-replay-grid{animation:fatalWindup .45s ease-in both}
+dialog.damage-replay.fatal-windup::backdrop{background:#03050be0}
+@keyframes fatalWindup{from{filter:brightness(1);transform:scale(1)}to{filter:brightness(.58);transform:scale(.975)}}
 .damage-replay-grid.fatal-severed{position:relative;overflow:visible;background:transparent;border-color:transparent;box-shadow:none}
 .damage-replay-grid.fatal-severed>.damage-replay-cell{visibility:hidden}
 .damage-replay-fatal-overlay{position:absolute;inset:-1px;pointer-events:none;z-index:8;isolation:isolate}
 .damage-replay-grid.modal-grid.damage-replay-fatal-half{position:absolute;inset:0;margin:0;width:100%;height:100%;box-sizing:border-box;filter:brightness(.76);transform-origin:center;will-change:transform,opacity;pointer-events:none}
-.damage-replay-fatal-half.fatal-upper{clip-path:polygon(0 0,100% 0,100% 15%,0 85%);animation:fatalUpper 1.05s cubic-bezier(.18,.68,.2,1) both}
-.damage-replay-fatal-half.fatal-lower{clip-path:polygon(0 85%,100% 15%,100% 100%,0 100%);animation:fatalLower 1.05s cubic-bezier(.18,.68,.2,1) both}
-.damage-replay-fatal-slash{position:absolute;width:144%;height:10px;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-34.992deg);z-index:12;pointer-events:none}
-.damage-replay-fatal-blade{position:absolute;inset:0;background:linear-gradient(90deg,transparent 0%,#a00 8%,#ff3d48 18%,#fff2d6 47%,#fff7eb 72%,#ff5253 90%,transparent 100%);border-radius:100%;box-shadow:0 0 10px 2px #ff3c35,0 0 26px 6px #c50034;animation:fatalBlade .85s ease-out both}
-.damage-replay-fatal-blade:after{content:'';position:absolute;inset:40% 0;background:#fff3df;border-radius:100%;box-shadow:0 0 8px 2px #fff2d6}
-dialog.damage-replay.is-fatal{border-color:#c45c50;box-shadow:0 18px 70px #000a,0 0 24px #a91c3555}
-.is-fatal .damage-replay-footer{height:auto;min-height:17px;color:#ff9c86;letter-spacing:.065em;text-shadow:0 0 10px #c52d35;font-weight:900}
-@keyframes fatalBlade{0%{opacity:0;clip-path:inset(0 100% 0 0)}19%{opacity:1;clip-path:inset(-1000% -20% -1000% -20%)}42%{opacity:1;clip-path:inset(-1000% -20% -1000% -20%)}100%{opacity:0;clip-path:inset(0 -10% 0 -10%);transform:scaleY(.12)}}
-@keyframes fatalUpper{0%,15%{transform:translate(0,0);filter:brightness(.95);opacity:1}45%{transform:translate(-3%,-4%) rotate(-1.4deg);filter:brightness(.75)}100%{transform:translate(-5%,-8%) rotate(-3deg);filter:brightness(.65);opacity:.74}}
-@keyframes fatalLower{0%,15%{transform:translate(0,0);filter:brightness(.95);opacity:1}45%{transform:translate(3%,4%) rotate(1.4deg);filter:brightness(.75)}100%{transform:translate(5%,8%) rotate(3deg);filter:brightness(.65);opacity:.74}}
-@media(prefers-reduced-motion:reduce){.damage-replay-fatal-half.fatal-upper{animation:none;transform:translate(-2%,-3%)}.damage-replay-fatal-half.fatal-lower{animation:none;transform:translate(2%,3%)}.damage-replay-fatal-blade{animation:none;opacity:.45;height:2px;box-shadow:none}}
+.damage-replay-fatal-half.fatal-upper{clip-path:polygon(0 0,100% 0,100% 15%,0 85%);animation:fatalUpper 1.55s cubic-bezier(.16,.72,.2,1) both}
+.damage-replay-fatal-half.fatal-lower{clip-path:polygon(0 85%,100% 15%,100% 100%,0 100%);animation:fatalLower 1.55s cubic-bezier(.16,.72,.2,1) both}
+.damage-replay-fatal-slash{position:absolute;width:146%;height:14px;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-34.992deg);z-index:12;pointer-events:none}
+.damage-replay-fatal-blade,.damage-replay-fatal-trail,.damage-replay-fatal-edge{position:absolute;display:block;inset:0;border-radius:100%;transform-origin:0 50%;pointer-events:none}
+.damage-replay-fatal-trail{inset:-16px -2%;background:linear-gradient(90deg,transparent,#d71635 15%,#ff652d 40%,#ffb06c 65%,#f03149 88%,transparent);filter:blur(8px);animation:fatalTrail 1.15s ease-out both}
+.damage-replay-fatal-blade{z-index:2;background:linear-gradient(90deg,transparent 0%,#e10937 8%,#ff7447 18%,#fff2c5 42%,#fff 65%,#ff6750 90%,transparent 100%);box-shadow:0 0 12px 3px #ff3c35,0 0 30px 7px #c50034;animation:fatalBlade 1.1s cubic-bezier(.15,.7,.2,1) both}
+.damage-replay-fatal-edge{z-index:3;inset:43% 0;background:linear-gradient(90deg,transparent 1%,#fff0da 15%,#fff 65%,#ffedca 90%,transparent);box-shadow:0 0 8px 2px #fff2d6;animation:fatalBlade 1.1s cubic-bezier(.15,.7,.2,1) both}
+.damage-replay-fatal-flash{position:absolute;inset:-12%;border-radius:50%;background:radial-gradient(ellipse,#ffdcbfbd 0%,#ff6a4870 24%,#ee244b26 52%,transparent 74%);z-index:11;animation:fatalFlash .65s ease-out both}
+.damage-replay-fatal-shockwave{position:absolute;inset:13%;border:2px solid #ffc3a8;border-radius:50%;box-shadow:0 0 18px #f73551,inset 0 0 14px #fa7357;z-index:10;animation:fatalShockwave .85s ease-out .12s both}
+.damage-replay-fatal-sparks{position:absolute;inset:0;z-index:13}
+.fatal-spark{position:absolute;width:5px;height:5px;left:var(--x,50%);top:var(--y,50%);border-radius:50%;background:#ffe0ae;box-shadow:0 0 6px #ff9b68,0 0 13px #fc3d42;animation:fatalSpark .95s cubic-bezier(.15,.75,.4,1) var(--delay,.17s) both}
+.fatal-spark:nth-child(1){--x:14%;--y:75%;--dx:-32px;--dy:-45px}
+.fatal-spark:nth-child(2){--x:14%;--y:75%;--dx:10px;--dy:38px}
+.fatal-spark:nth-child(3){--x:28%;--y:65%;--dx:-17px;--dy:-74px;--delay:.21s}
+.fatal-spark:nth-child(4){--x:28%;--y:65%;--dx:19px;--dy:55px;--delay:.21s}
+.fatal-spark:nth-child(5){--x:43%;--y:55%;--dx:-25px;--dy:-66px;--delay:.24s}
+.fatal-spark:nth-child(6){--x:43%;--y:55%;--dx:32px;--dy:63px;--delay:.24s}
+.fatal-spark:nth-child(7){--x:58%;--y:45%;--dx:-24px;--dy:-78px;--delay:.28s}
+.fatal-spark:nth-child(8){--x:58%;--y:45%;--dx:16px;--dy:56px;--delay:.28s}
+.fatal-spark:nth-child(9){--x:73%;--y:34%;--dx:9px;--dy:-60px;--delay:.31s}
+.fatal-spark:nth-child(10){--x:73%;--y:34%;--dx:28px;--dy:48px;--delay:.31s}
+.fatal-spark:nth-child(11){--x:88%;--y:23%;--dx:24px;--dy:-43px;--delay:.34s}
+.fatal-spark:nth-child(12){--x:88%;--y:23%;--dx:30px;--dy:37px;--delay:.34s}
+dialog.damage-replay.is-fatal{border-color:#d16a57;box-shadow:0 18px 70px #000a,0 0 26px #a91c3555;animation:fatalImpactShake .45s ease-out .16s both}
+.is-fatal .damage-replay-footer{height:auto;min-height:17px;color:#ffd0ad;letter-spacing:.08em;text-shadow:0 0 14px #ff4d43;font-weight:900;animation:fatalTitle .65s ease-out .20s both}
+@keyframes fatalBlade{0%{opacity:0;transform:scaleX(0) scaleY(.5)}18%{opacity:1;transform:scaleX(1) scaleY(1.25)}35%{opacity:1;transform:scaleX(1) scaleY(.85)}100%{opacity:0;transform:scaleX(1) scaleY(.08)}}
+@keyframes fatalTrail{0%{opacity:0;transform:scaleX(0)}20%{opacity:.9;transform:scaleX(1)}65%{opacity:.4;transform:scaleX(1) scaleY(.85)}100%{opacity:0;transform:scaleX(1) scaleY(.2)}}
+@keyframes fatalFlash{0%,10%{opacity:0;transform:scale(.5)}30%{opacity:.8;transform:scale(.95)}100%{opacity:0;transform:scale(1.25)}}
+@keyframes fatalShockwave{0%{opacity:.6;transform:scale(.28)}100%{opacity:0;transform:scale(1.75)}}
+@keyframes fatalSpark{0%{opacity:0;transform:translate(0,0) scale(.3)}15%{opacity:1}65%{opacity:.85}100%{opacity:0;transform:translate(var(--dx,20px),var(--dy,-30px)) scale(.15)}}
+@keyframes fatalUpper{0%,12%{transform:translate(0,0);filter:brightness(.94);opacity:1}28%{transform:translate(-4%,-6%) rotate(-2deg);filter:brightness(1.35)}65%{transform:translate(-6%,-9%) rotate(-3deg);filter:brightness(.76)}100%{transform:translate(-7%,-11%) rotate(-4deg);filter:brightness(.67);opacity:.8}}
+@keyframes fatalLower{0%,12%{transform:translate(0,0);filter:brightness(.94);opacity:1}28%{transform:translate(4%,6%) rotate(2deg);filter:brightness(1.35)}65%{transform:translate(6%,9%) rotate(3deg);filter:brightness(.76)}100%{transform:translate(7%,11%) rotate(4deg);filter:brightness(.67);opacity:.8}}
+@keyframes fatalImpactShake{0%,100%{transform:translate(0,0)}18%{transform:translate(-5px,3px)}35%{transform:translate(4px,-3px)}55%{transform:translate(-3px,1px)}75%{transform:translate(1px,-1px)}}
+@keyframes fatalTitle{0%{opacity:0;transform:scale(.8)}45%{opacity:1;transform:scale(1.09)}100%{opacity:1;transform:scale(1)}}
+@media(max-width:480px){.damage-replay-fatal-slash{height:11px}.damage-replay-fatal-half.fatal-upper{animation-name:fatalUpperMobile}.damage-replay-fatal-half.fatal-lower{animation-name:fatalLowerMobile}}
+@keyframes fatalUpperMobile{0%,12%{transform:translate(0,0)}32%{transform:translate(-3%,-5%) rotate(-1.5deg)}100%{transform:translate(-4%,-8%) rotate(-2.5deg);opacity:.8}}
+@keyframes fatalLowerMobile{0%,12%{transform:translate(0,0)}32%{transform:translate(3%,5%) rotate(1.5deg)}100%{transform:translate(4%,8%) rotate(2.5deg);opacity:.8}}
+@media(prefers-reduced-motion:reduce){dialog.damage-replay.fatal-windup .damage-replay-grid,dialog.damage-replay.is-fatal,.is-fatal .damage-replay-footer{animation:none!important}.damage-replay-fatal-half.fatal-upper{animation:none;transform:translate(-2%,-3%)}.damage-replay-fatal-half.fatal-lower{animation:none;transform:translate(2%,3%)}.damage-replay-fatal-blade{animation:none;opacity:.45;height:2px;box-shadow:none}.damage-replay-fatal-trail,.damage-replay-fatal-edge,.damage-replay-fatal-flash,.damage-replay-fatal-shockwave,.damage-replay-fatal-sparks{display:none}}
+
+/* Reserve clearance for the separated halves without shifting the portrait row. */
+dialog.damage-replay.fatal-pending>.damage-replay-grid{margin-bottom:29px}

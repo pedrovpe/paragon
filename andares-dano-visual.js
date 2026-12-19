@@ -42,7 +42,7 @@
   function play(){
    if(current||!queue.length)return;
    const event=queue.shift();current=event;const heal=event.kind==='heal',fatal=!heal&&event.target.kind==='monster'&&total(event.before)>0&&total(event.after)===0;
-   const d=getDialog();d.replaceChildren();d.classList.toggle('is-heal',heal);d.classList.toggle('is-fatal',false);
+   const d=getDialog();d.replaceChildren();d.classList.toggle('is-heal',heal);d.classList.toggle('is-fatal',false);d.classList.toggle('fatal-windup',false);d.classList.toggle('fatal-pending',fatal);
    const top=element('header','damage-replay-header'),head=element('div','damage-replay-headcopy');
    const title=element('h2','damage-replay-title',event.target.name);title.id='damageReplayTitle';
    const sub=element('div','damage-replay-vitals',total(event.before)+' / '+total(event.max)+' PV');
@@ -91,6 +91,7 @@
     grid.setAttribute('aria-label','Grid de vida após '+(heal?'a cura: ':'o dano: ')+total(event.after)+' PV.');
     if(heal){footer.textContent=total(event.before)===0?'Reviveu!':'Vida recuperada';}else if(total(event.after)===0){footer.textContent='Derrotado';footer.classList.add('is-defeated')}
    },pause+step*hits.length+(instant?20:180));
+   if(fatal&&!instant)later(()=>{if(current===event)d.classList.add('fatal-windup')},1450);
    if(fatal)later(()=>{
     if(current!==event)return;
     // Duplicate the final visual grid, not the combat state. Clip each copy
@@ -106,12 +107,13 @@
      overlay.append(half);
     }
     const slash=element('div','damage-replay-fatal-slash');
-    slash.append(element('span','damage-replay-fatal-blade'));
-    overlay.append(slash);grid.append(overlay);
-    grid.classList.add('fatal-severed');d.classList.add('is-fatal');
+    slash.append(element('span','damage-replay-fatal-blade'),element('span','damage-replay-fatal-trail'),element('span','damage-replay-fatal-edge'));
+    const sparks=element('div','damage-replay-fatal-sparks');for(let i=0;i<12;i++)sparks.append(element('span','fatal-spark'));
+    overlay.append(element('div','damage-replay-fatal-flash'),element('div','damage-replay-fatal-shockwave'),slash,sparks);grid.append(overlay);
+    grid.classList.add('fatal-severed');d.classList.remove('fatal-windup');d.classList.add('is-fatal');
     footer.textContent='DANO FATAL · Monstro derrotado';
-   },instant?500:1700);
-   later(finish,3000)
+   },instant?500:1900);
+   later(finish,fatal?4500:3000)
   }
   function receive(events,room,arena){
    if(!Array.isArray(events))return;
