@@ -91,7 +91,7 @@
     grid.setAttribute('aria-label','Grid de vida após '+(heal?'a cura: ':'o dano: ')+total(event.after)+' PV.');
     if(heal){footer.textContent=total(event.before)===0?'Reviveu!':'Vida recuperada';}else if(total(event.after)===0){footer.textContent='Derrotado';footer.classList.add('is-defeated')}
    },pause+step*hits.length+(instant?20:180));
-   later(finish,instant?1550:2650)
+   later(finish,3000)
   }
   function receive(events,room,arena){
    if(!Array.isArray(events))return;
