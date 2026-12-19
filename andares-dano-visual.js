@@ -6,6 +6,8 @@
  const isActor=a=>a&&typeof a.name==='string'&&['hero','monster'].includes(a.kind)&&typeof a.token==='string';
  function valid(e){
   if(!e||!Number.isSafeInteger(e.id)||!isActor(e.attacker)||!isActor(e.target)||![e.before,e.after,e.max,e.shieldBefore,e.shieldAfter].every(isGrid))return false;
+  if(e.kind==='heal')return e.before.every((v,i)=>v<=e.after[i]&&e.after[i]<=e.max[i]&&e.shieldBefore[i]===e.shieldAfter[i])&&e.healed===total(e.after)-total(e.before)&&e.healed>0;
+  if(e.kind&&e.kind!=='damage')return false;
   return e.before.every((v,i)=>v>=e.after[i]&&v<=e.max[i]&&e.shieldBefore[i]>=e.shieldAfter[i])&&
    e.lost===total(e.before)-total(e.after)&&e.blocked===total(e.shieldBefore)-total(e.shieldAfter)&&e.lost+e.blocked>0;
  }
@@ -27,28 +29,28 @@
    dialog.addEventListener('close',()=>{if(current&&!dialog.open)finish()});
    document.body.append(dialog);return dialog
   }
-  function identity(person,role){
+  function identity(person,role,heal=false){
    const node=element('div','damage-replay-person '+role);
    const frame=element('div','damage-replay-portrait');
    let img;
    try{img=portrait(person)}catch{}
    frame.append(img||element('span','damage-replay-initial',person.name.slice(0,1).toUpperCase()));
    const name=element('strong','damage-replay-name',person.name);
-   const label=element('span','damage-replay-role',role==='attacker'?'Atacante':'Alvo');
+   const label=element('span','damage-replay-role',role==='attacker'?(heal?'Curador':'Atacante'):(heal?'Curado':'Alvo'));
    node.append(frame,name,label);return node
   }
   function play(){
    if(current||!queue.length)return;
-   const event=queue.shift();current=event;
-   const d=getDialog();d.replaceChildren();
+   const event=queue.shift();current=event;const heal=event.kind==='heal';
+   const d=getDialog();d.replaceChildren();d.classList.toggle('is-heal',heal);
    const top=element('header','damage-replay-header'),head=element('div','damage-replay-headcopy');
    const title=element('h2','damage-replay-title',event.target.name);title.id='damageReplayTitle';
    const sub=element('div','damage-replay-vitals',total(event.before)+' / '+total(event.max)+' PV');
    head.append(title,sub);
    const skip=element('button','damage-replay-skip','Pular');skip.type='button';skip.addEventListener('click',finish);top.append(head,skip);
-   const result=element('div','damage-replay-result'),points=element('strong','damage-replay-damage',event.lost?'−'+event.lost+' PV':'0 PV');
+   const result=element('div','damage-replay-result'),points=element('strong','damage-replay-damage',heal?'+'+event.healed+' PV':event.lost?'−'+event.lost+' PV':'0 PV');
    result.append(points);
-   if(event.blocked)result.append(element('span','damage-replay-shield','−'+event.blocked+' proteção'));
+   if(!heal&&event.blocked)result.append(element('span','damage-replay-shield','−'+event.blocked+' proteção'));
    const grid=element('div','damage-replay-grid modal-grid');grid.setAttribute('role','img');
    const cells=[],hits=[];
    function cellRender(i,life,shield){
@@ -60,9 +62,9 @@
     const c=element('span','cell damage-replay-cell');cells.push(c);grid.append(c);cellRender(i,event.before[i],event.shieldBefore[i]);
     if(event.before[i]!==event.after[i]||event.shieldBefore[i]!==event.shieldAfter[i])hits.push(i)
    }
-   grid.setAttribute('aria-label','Grid de vida antes do dano: '+total(event.before)+' PV.');
+   grid.setAttribute('aria-label','Grid de vida antes '+(heal?'da cura: ':'do dano: ')+total(event.before)+' PV.');
    const route=element('div','damage-replay-route'),arrow=element('span','damage-replay-arrow','→');arrow.setAttribute('aria-hidden','true');
-   route.append(identity(event.attacker,'attacker'),arrow,identity(event.target,'target'));
+   route.append(identity(event.attacker,'attacker',heal),arrow,identity(event.target,'target',heal));
    const footer=element('p','damage-replay-footer','');
    footer.setAttribute('role','status');
    d.append(top,result,grid,route,footer);
@@ -72,12 +74,12 @@
    hits.forEach((i,index)=>{
     later(()=>{
      if(current!==event)return;
-     const c=cells[i],l=event.before[i]-event.after[i],sh=event.shieldBefore[i]-event.shieldAfter[i];
-     c.classList.add(l?'damage-replay-impact':'damage-replay-protection-impact');
+     const c=cells[i],l=heal?event.after[i]-event.before[i]:event.before[i]-event.after[i],sh=event.shieldBefore[i]-event.shieldAfter[i];
+     c.classList.add(heal?'damage-replay-heal-impact':l?'damage-replay-impact':'damage-replay-protection-impact');
      later(()=>{
       if(current!==event)return;
       cellRender(i,event.after[i],event.shieldAfter[i]);
-      const float=element('span','damage-replay-float'+(!l?' is-shield':''),'−'+(l||sh));
+      const float=element('span','damage-replay-float'+(!l?' is-shield':''),(heal?'+':'−')+(l||sh));
       c.append(float);
       if(l&&sh)c.append(element('span','damage-replay-float is-shield is-extra','−'+sh));
      },instant?0:150);
@@ -86,8 +88,8 @@
    later(()=>{
     if(current!==event)return;
     sub.textContent=total(event.after)+' / '+total(event.max)+' PV';
-    grid.setAttribute('aria-label','Grid de vida após o dano: '+total(event.after)+' PV.');
-    if(total(event.after)===0){footer.textContent='Derrotado';footer.classList.add('is-defeated')}
+    grid.setAttribute('aria-label','Grid de vida após '+(heal?'a cura: ':'o dano: ')+total(event.after)+' PV.');
+    if(heal){footer.textContent=total(event.before)===0?'Reviveu!':'Vida recuperada';}else if(total(event.after)===0){footer.textContent='Derrotado';footer.classList.add('is-defeated')}
    },pause+step*hits.length+(instant?20:180));
    later(finish,instant?1550:2650)
   }

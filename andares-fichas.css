@@ -515,3 +515,19 @@ dialog.damage-replay::backdrop{background:#050912af;backdrop-filter:blur(3px)}
 @keyframes damageReplayFloat{0%{opacity:1;transform:translateY(0)}75%{opacity:1}100%{opacity:0;transform:translateY(-24px)}}
 @media(max-width:480px){dialog.damage-replay{padding:14px 15px}.damage-replay-grid.modal-grid{gap:2px;width:min(100%,39dvh,330px)}.damage-replay-portrait{width:60px;height:60px}.damage-replay-route{grid-template-columns:minmax(0,1fr) 35px minmax(0,1fr)}.damage-replay-arrow{font-size:31px}}
 @media(prefers-reduced-motion:reduce){dialog.damage-replay,.damage-replay-result-in,.damage-replay-cell.damage-replay-impact,.damage-replay-cell.damage-replay-protection-impact,.damage-replay-cell.damage-replay-impact::after,.damage-replay-cell.damage-replay-protection-impact::after,.damage-replay-float{animation:none!important}.damage-replay-float{display:none}.damage-replay-cell.cell{transition:none}}
+
+/* The healing mold previews only recoverable life, never consumed protection. */
+.heal-target-grid .cell.heal-preview{outline:2px solid #7cdda0;outline-offset:-2px}
+.heal-target-grid .cell.heal-anchor{outline:2px solid #f8e3a1;outline-offset:-2px}
+.heal-impact{position:absolute;inset:0;display:grid;place-items:center;color:#efffcb;background:#226a42b8;font-weight:800;text-shadow:0 1px 3px #122b20;pointer-events:none}
+.heal-target-grid .cell{position:relative}
+.heal-launch{background:#215d41;color:#e5fbdc;border-color:#83b88d}
+dialog.damage-replay.is-heal{background:radial-gradient(ellipse at 50% 0,#284f40 0,#17352d 36%,#101b30 100%);border-color:#9ecb8b;box-shadow:0 18px 70px #000a,0 0 26px #65da8b36}
+.is-heal .damage-replay-damage{color:#9bf5ab;text-shadow:0 0 15px #44ba6b80}
+.is-heal .damage-replay-person.target .damage-replay-portrait{border-color:#9bf5ab}
+.is-heal .damage-replay-arrow,.is-heal .damage-replay-footer{color:#abefaa;text-shadow:0 0 10px #54bd7880}
+.is-heal .damage-replay-float{color:#eaffcf;text-shadow:0 2px 4px #17663a,0 0 8px #62ed8a}
+.damage-replay-cell.damage-replay-heal-impact{animation:healReplayImpact .65s ease-out;z-index:2}
+.damage-replay-cell.damage-replay-heal-impact::after{content:'';position:absolute;inset:-4px;background:radial-gradient(circle,#eaffc6dc,#6afa8a83 30%,transparent 70%);border-radius:50%;pointer-events:none;animation:damageReplaySpark .6s ease-out forwards}
+@keyframes healReplayImpact{0%{transform:scale(.85);filter:brightness(1.2)}35%{transform:scale(1.16);filter:brightness(1.8);box-shadow:0 0 12px #8df9a8}100%{transform:scale(1);filter:none}}
+@media(prefers-reduced-motion:reduce){.damage-replay-cell.damage-replay-heal-impact,.damage-replay-cell.damage-replay-heal-impact::after{animation:none!important}}

@@ -80,7 +80,7 @@ function lifeModal(){rememberRoomDialog('life',{mode:modalMode});const b=open('G
 function makeGrid(cells,kind){const g=make('div',undefined,'modal-grid');cells.forEach(v=>{let c=make('span',undefined,'cell');renderCell(c,v,v,0,kind);g.append(c)});return g}
 function targetFor(id){if(id==='self')return state;if(id==='test'){if(!test)test={max:Array(81).fill(2),life:Array(81).fill(2),shield:empty()};return test}const h=pack.heroes.find(h=>h.id===id);if(!h)return null;states[id]=normalize(h,states[id]);return states[id]}
 function saveTarget(id){if(id==='self')finish();else if(id!=='test'){try{localStorage.setItem(key,JSON.stringify(states))}catch{}}}
-function openSkill(index,resume=null){const s=hero.skills[index];if(onlineMode&&buffDef(index)){openBuffSkill(index);return;}if(s.kind==='damage'){openDamageSkill(index,resume);return;}if(s.kind==='shield'&&onlineMode){openShieldSkill(index);return;}let chosen='self',rotation=clamp(resume?.rotation??0,0,3),anchor=clamp(resume?.anchor??40,0,80);rememberRoomDialog('skill',{index,rotation,anchor});const b=open(s.name);const skillAttr=s.meta.match(/\b(COR|AGI|INS|ESP)\b/);if(skillAttr)b.append(btn('Rolar teste de '+skillAttr[1],()=>openDiceRoll(s.name,skillAttr[1].toLowerCase()),'dice-launch'));b.append(make('p','Nv. '+s.level+' · '+(s.cooldown?'Recarga: '+s.cooldown+' turnos':'1 uso por combate')+' · Alcance '+s.range+' · '+s.mana+' Mana','skill-summary'),make('p',s.meta),make('p',s.summary,'skill-summary'),make('p',s.type),make('p',s.effect));if(state.level<s.level)b.append(make('p','Habilidade ainda não liberada neste nível. A prévia e o teste manual continuam disponíveis.','warning'));if(s.kind==='none'){b.append(make('p','Esta habilidade não utiliza Grid. Seu efeito será integrado ao combate futuramente.','dialog-note'));return}b.append(makeGrid(s.cells,s.kind),legend(s.kind));b.append(make('h2',s.kind==='heal'?'Testar cura':'Testar proteção'));b.append(make('p','Modo de teste: não há inimigos, turnos, recargas ou efeitos automáticos nesta etapa. Selecione um alvo e posicione o molde.','dialog-note'));const sel=make('select');const options=s.kind==='damage'?[['test','Inimigo de teste']]:[['self','Próprio herói'],...(onlineMode?[]:pack.heroes.filter(h=>h.id!==hero.id).map(h=>[h.id,h.name]))];for(const [v,t] of options){let o=make('option',t);o.value=v;sel.append(o)}sel.value=chosen;const stats=make('p','','skill-summary'),wrap=make('div'),row=make('div',undefined,'controls');b.append(label('Alvo',sel),stats,row,wrap,legend(s.kind,true));
+function openSkill(index,resume=null){const s=hero.skills[index];if(onlineMode&&buffDef(index)){openBuffSkill(index);return;}if(s.kind==='damage'){openDamageSkill(index,resume);return;}if(s.kind==='shield'&&onlineMode){openShieldSkill(index);return;}if(s.kind==='heal'&&onlineMode){openHealSkill(index);return;}let chosen='self',rotation=clamp(resume?.rotation??0,0,3),anchor=clamp(resume?.anchor??40,0,80);rememberRoomDialog('skill',{index,rotation,anchor});const b=open(s.name);const skillAttr=s.meta.match(/\b(COR|AGI|INS|ESP)\b/);if(skillAttr)b.append(btn('Rolar teste de '+skillAttr[1],()=>openDiceRoll(s.name,skillAttr[1].toLowerCase()),'dice-launch'));b.append(make('p','Nv. '+s.level+' · '+(s.cooldown?'Recarga: '+s.cooldown+' turnos':'1 uso por combate')+' · Alcance '+s.range+' · '+s.mana+' Mana','skill-summary'),make('p',s.meta),make('p',s.summary,'skill-summary'),make('p',s.type),make('p',s.effect));if(state.level<s.level)b.append(make('p','Habilidade ainda não liberada neste nível. A prévia e o teste manual continuam disponíveis.','warning'));if(s.kind==='none'){b.append(make('p','Esta habilidade não utiliza Grid. Seu efeito será integrado ao combate futuramente.','dialog-note'));return}b.append(makeGrid(s.cells,s.kind),legend(s.kind));b.append(make('h2',s.kind==='heal'?'Testar cura':'Testar proteção'));b.append(make('p','Modo de teste: não há inimigos, turnos, recargas ou efeitos automáticos nesta etapa. Selecione um alvo e posicione o molde.','dialog-note'));const sel=make('select');const options=s.kind==='damage'?[['test','Inimigo de teste']]:[['self','Próprio herói'],...(onlineMode?[]:pack.heroes.filter(h=>h.id!==hero.id).map(h=>[h.id,h.name]))];for(const [v,t] of options){let o=make('option',t);o.value=v;sel.append(o)}sel.value=chosen;const stats=make('p','','skill-summary'),wrap=make('div'),row=make('div',undefined,'controls');b.append(label('Alvo',sel),stats,row,wrap,legend(s.kind,true));
 const occupied=()=>{let m=new Map();s.cells.forEach((v,i)=>{if(!v)return;let x=i%9-4,y=Math.floor(i/9)-4;for(let j=0;j<rotation;j++)[x,y]=[-y,x];x+=anchor%9;y+=Math.floor(anchor/9);if(x>=0&&x<9&&y>=0&&y<9)m.set(y*9+x,v)});return m};
 function draw(){rememberRoomDialog('skill',{index,rotation,anchor});const t=targetFor(chosen);stats.textContent='Vida '+sum(t.life)+' / '+sum(t.max)+' · Proteção '+sum(t.shield);const m=occupied(),g=make('div',undefined,'modal-grid');for(let i=0;i<81;i++){const c=btn('',()=>{anchor=i;draw()},'cell');renderCell(c,t.life[i],t.max[i],t.shield[i]);if(m.has(i)){c.classList.add('preview');const shieldBadge=c.querySelector('.shield-count');c.textContent=(s.kind==='damage'?'−':'+')+m.get(i);if(shieldBadge)c.append(shieldBadge);c.style.color='#fff';c.style.backgroundColor=color(m.get(i),s.kind)}c.setAttribute('aria-label','Posicionar molde na casa '+(i+1));g.append(c)}wrap.replaceChildren(g)}
 row.append(btn('Girar 90°',()=>{rotation=(rotation+1)%4;draw()}));if(s.kind==='damage')row.append(btn('Restaurar inimigo de teste',()=>{test=null;draw()}));sel.onchange=()=>{chosen=sel.value;draw()};b.append(btn('Aplicar molde de teste',()=>{const t=targetFor(chosen);const ignore=s.kind==='damage'&&/ignora? a proteção|ignore a proteção/i.test(s.effect);for(const [i,v] of occupied()){if(!t.max[i])continue;if(s.kind==='damage'){let d=v;if(!ignore){const absorbed=Math.min(d,t.shield[i]);t.shield[i]-=absorbed;d-=absorbed}t.life[i]=Math.max(0,t.life[i]-d)}else if(s.kind==='heal')t.life[i]=Math.min(t.max[i],t.life[i]+v);else t.shield[i]=Math.min(9,t.shield[i]+v)}saveTarget(chosen);draw()},'primary'));b.append(make('p','O molde aplica apenas uma ocorrência do Grid. Ataques múltiplos e efeitos especiais devem ser testados manualmente. Nenhuma Mana é consumida automaticamente.','dialog-note'));draw()}
@@ -214,6 +214,57 @@ async function openBuffSkill(index){
  for(const t of targets){const h=pack.heroes.find(h=>h.id===t.class_id),c=btn('',()=>{if(chosen.has(t.character_id))chosen.delete(t.character_id);else if(chosen.size<d.maxTargets)chosen.add(t.character_id);draw()},'shield-target-card buff-target-card'),info=make('span',undefined,'shield-target-info');if(h)c.append(onlinePortrait(h));info.append(make('strong',t.name+(t.mine?' (você)':'')),make('span',t.token+' · '+t.hp+'/'+t.hp_max+' PV','sub'));c.append(info);list.append(c);buttons.push({c,id:t.character_id})}
  b.append(activate,make('p',d.kind==='shield'?'Posicione a proteção nos alvos escolhidos. O buff será ativado automaticamente ao confirmar. Duração, Mana, alcance e efeitos especiais continuam sob controle da mesa.':'Ative somente quando a condição da habilidade for cumprida. Alcance, Mana, proteção restante, efeitos especiais e duração são controlados pela mesa.','dialog-note'));if(d.kind==='damage')b.append(btn('Abrir Grid de ataque',()=>openDamageSkill(index,null,true),'damage-launch'));draw()
  }catch(e){if(list.isConnected)status.textContent=window.EdenRooms.message(e)}
+}
+
+/* Online healing: persistent life only, one mold per confirmation. */
+function healCanRevive(index){return index===2&&['3','4'].includes(hero?.id)}
+function healTargets(index){
+ if(hero?.skills[index]?.kind!=='heal'||!onlineRecord)return [];
+ return boardRows.filter(t=>t.kind==='hero'&&t.character_id&&Number.isFinite(t.hero_revision)&&gridValid(t.hero_life)&&gridValid(t.hero_max)&&gridValid(t.hero_shield)&&(t.hp>0||healCanRevive(index))&&t.hp<t.hp_max)
+}
+function healGain(pattern,t,anchor,rotation){
+ let gain=0;for(const [i,v] of attackPlacement(pattern,anchor,rotation))gain+=Math.max(0,Math.min(t.hero_max[i]-t.hero_life[i],v));return gain
+}
+async function openHealSkill(index){
+ const s=hero.skills[index];rememberRoomDialog('healSkill',{index});
+ const b=open(s.name),status=make('p','Carregando aliados…','sub'),list=make('div',undefined,'shield-target-list');
+ b.append(make('p','Nv. '+s.level+' · '+s.meta,'skill-summary'),make('p',s.effect),make('p',s.summary,'skill-summary'),makeGrid(s.cells,'heal'),legend('heal'),make('h2','Escolher quem curar'),status,list);
+ try{await refreshAttackBoard();if(!list.isConnected)return;
+ const targets=healTargets(index),locked=state.level<s.level||sum(state.life)<=0;
+ status.textContent=locked?'Habilidade não liberada ou herói derrotado.':targets.length?'Escolha um herói que precisa recuperar vida.':'Nenhum alvo elegível precisa de cura.';
+ for(const t of targets){const h=pack.heroes.find(h=>h.id===t.class_id),c=btn('',()=>openHealPlacement(index,t),'shield-target-card'),info=make('span',undefined,'shield-target-info');
+ if(h)c.append(onlinePortrait(h));info.append(make('strong',t.name+(t.character_id===onlineRecord.id?' (você)':'')),make('span',t.token+' · '+t.hp+'/'+t.hp_max+' PV'+(t.hp===0?' · Caído':''),'sub'));c.append(info);c.disabled=locked;list.append(c)}
+ }catch(e){if(list.isConnected)status.textContent=window.EdenRooms.message(e)}
+}
+function openHealPlacement(index,initial,resume=null){
+ const s=hero.skills[index],pattern=s.cells;let t=initial,anchor=clamp(resume?.anchor??40,0,80),rotation=clamp(resume?.rotation??0,0,3),locked=!!resume?.locked&&resume?.revision===initial.hero_revision,sending=false,complete=false,invalid=false;
+ const b=open(s.name+' · '+t.name),nav=make('div',undefined,'controls'),status=make('p','','skill-summary'),tools=make('div',undefined,'controls'),g=make('div',undefined,'modal-grid heal-target-grid'),feedback=make('p','','dialog-note');
+ nav.append(btn('← Escolher outro herói',()=>openHealSkill(index)));
+ const rotate=btn('Girar 90°',()=>{rotation=(rotation+1)%4;draw()}),unlock=btn('Soltar molde',()=>{locked=false;draw()});tools.append(rotate,unlock);
+ const apply=btn('Confirmar cura',async()=>{
+ if(sending||complete||invalid||boardBusy||!locked||!healGain(pattern,t,anchor,rotation)||state.level<s.level||sum(state.life)<=0)return;
+ if(onlineSaving||onlinePending){feedback.textContent='Aguarde salvar sua ficha antes de curar.';return}
+ sending=true;draw();feedback.textContent='';
+ try{
+ const before=t.hp,expected=healGain(pattern,t,anchor,rotation),ok=await boardAction('andares_hero_heal',{p_character:onlineRecord.id,p_skill:index,p_target:t.token,p_target_character:t.character_id,p_actor_revision:onlineRecord.revision,p_target_revision:t.hero_revision,p_anchor:anchor,p_rotation:rotation});
+ if(!g.isConnected||!$('dialog').open)return;
+ if(!ok){const error=lastBoardError||$('boardStatus').textContent||'Não foi possível aplicar a cura.';try{await refreshAttackBoard()}catch{}feedback.textContent=error}
+ const latest=boardRows.find(r=>r.token===t.token&&r.character_id===t.character_id&&gridValid(r.hero_life)&&gridValid(r.hero_max)&&gridValid(r.hero_shield));
+ if(latest)t=latest;else invalid=true;
+ if(ok){complete=true;feedback.textContent='Cura aplicada: +'+(latest?Math.max(0,latest.hp-before):expected)+' PV em '+t.name+'.'}
+ else if(!healTargets(index).some(r=>r.token===t.token&&r.character_id===t.character_id))invalid=true;
+ locked=false;
+ }finally{sending=false;if(g.isConnected)draw()}
+ },'primary heal-launch');
+ const cells=[];for(let i=0;i<81;i++){const c=btn('',()=>{if(sending||complete||invalid)return;anchor=i;locked=!locked;draw()},'cell');c.onpointerenter=e=>{if(e.pointerType==='mouse'&&!locked&&!sending&&!complete&&!invalid){anchor=i;draw()}};c.setAttribute('aria-label','Posicionar cura na casa '+(i+1));g.append(c);cells.push(c)}
+ function draw(){
+ rememberRoomDialog('healPlacement',{index,target:t.token,character:t.character_id,anchor,rotation,locked:locked&&!sending&&!complete,revision:t.hero_revision});
+ const hit=attackPlacement(pattern,anchor,rotation),gain=healGain(pattern,t,anchor,rotation);
+ status.textContent=t.name+' · Vida '+t.hp+'/'+t.hp_max+' · Proteção '+sum(t.hero_shield);
+ for(let i=0;i<81;i++){const c=cells[i];renderCell(c,t.hero_life[i],t.hero_max[i],t.hero_shield[i]);const restored=Math.max(0,Math.min(t.hero_max[i]-t.hero_life[i],hit.get(i)||0));c.classList.toggle('heal-preview',hit.has(i));c.classList.toggle('heal-anchor',locked&&i===anchor);if(restored)c.append(make('span','+'+restored,'heal-impact'));c.disabled=sending||complete||invalid}
+ apply.disabled=sending||complete||invalid||boardBusy||!locked||!gain||state.level<s.level||sum(state.life)<=0;apply.textContent=sending?'Aplicando…':complete?'Cura aplicada':'Confirmar cura · +'+gain+' PV';rotate.disabled=sending||complete||invalid;unlock.disabled=rotate.disabled||!locked;
+ }
+ b.append(nav,status,make('p','Posicione o molde. Clique ou toque para fixar.','dialog-note'),tools,g,legend('life'),apply,feedback,make('p','A cura não recupera proteção azul. Aplique uma vez por alvo permitido; alcance, Mana, recarga e efeitos especiais continuam sob controle da mesa.','dialog-note'));draw()
 }
 
 /* Online protection: actual living party members, with persistent shield grids. */
@@ -838,6 +889,8 @@ async function restoreRoomDetails(saved){
   else if(d.kind==='buffSkill'&&validSkill&&buffDef(d.index))await openBuffSkill(d.index);
   else if(d.kind==='buffShieldPlacement'&&validSkill&&buffDef(d.index)?.kind==='shield')await restoreBuffShieldPlacement(d);
   else if(d.kind==='skill'&&validSkill){if(hero.skills[d.index].kind==='damage')openDamageSkill(d.index,d);else openSkill(d.index,d)}
+  else if(d.kind==='healSkill'&&validSkill&&hero.skills[d.index].kind==='heal')await openHealSkill(d.index);
+  else if(d.kind==='healPlacement'&&validSkill&&hero.skills[d.index].kind==='heal'){try{await refreshAttackBoard();const t=healTargets(d.index).find(t=>t.token===d.target&&t.character_id===d.character);if(t)openHealPlacement(d.index,t,d);else await openHealSkill(d.index)}catch{await openHealSkill(d.index)}}
   else if(d.kind==='shieldSkill'&&validSkill&&hero.skills[d.index].kind==='shield')await openShieldSkill(d.index);
   else if(d.kind==='shieldPlacement'&&validSkill&&hero.skills[d.index].kind==='shield'){try{await refreshAttackBoard();const t=shieldTargets(d.index).find(t=>t.token===d.target&&t.character_id===d.character);if(t)openShieldPlacement(d.index,t,d);else await openShieldSkill(d.index)}catch{await openShieldSkill(d.index)}}
   else if(d.kind==='targets'&&validSkill&&hero.skills[d.index].kind==='damage')await openDamageTargets(d.index);
