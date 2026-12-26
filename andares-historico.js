@@ -74,13 +74,5 @@ window.AndaresHistory=function({rpc,master}){
    note.hidden=false;note.textContent='Falha ao atualizar o histórico.';
   }finally{more.disabled=false;loading=false}
  }
- async function send(args){
-  for(let i=0;i<3;i++){
-   try{await rpc('andares_history_roll',args);return}
-   catch{if(i<2)await new Promise(resolve=>setTimeout(resolve,600*(i+1)))}
-  }
-  const msg=document.getElementById('onlineStatus');
-  if(msg)msg.textContent='Não foi possível sincronizar uma rolagem com o mestre.';
- }
- return {sync:fetchPage,send};
+ return {sync:fetchPage};
 };

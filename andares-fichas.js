@@ -430,13 +430,40 @@ function renderResistedMonster(attacker,initial,resume,preview,attackIndex=0){
 
 /* Independent local dice test. CSS 3D; no external runtime. */
 let rollSession=null,historyClient=null;
-function publishDice(r){
- if(!historyClient||!r?.historyId||!r.base||r.busy)return;
- const v=rollValues(r);
- historyClient.send({p_roll:r.historyId,p_version:++r.historyVersion,
+function rollId(){
+ if(crypto.randomUUID)return crypto.randomUUID();
+ const b=crypto.getRandomValues(new Uint8Array(16));
+ b[6]=(b[6]&15)|64;b[8]=(b[8]&63)|128;
+ return Array.from(b,(n,i)=>([4,6,8,10].includes(i)?'-':'')+n.toString(16).padStart(2,'0')).join('');
+}
+function rollNotice(text,failed=false){
+ const msg=$('rollSync');if(!msg)return;
+ msg.hidden=!text;msg.textContent=text;msg.style.color=failed?'#ffb6ae':'#bdd9ef';
+}
+async function publishDice(r){
+ if(!onlineCtx||!r?.historyId||!r.base)return;
+ const v=rollValues(r),id=r.historyId,version=++r.historyVersion;
+ const args={p_roll:id,p_version:version,
   p_hero:r.master?null:r.historyHero,p_monster:r.master?r.actor?.instance||null:null,
   p_data:{title:$('rollTitle').textContent,dice:[...r.base,...r.whites.filter(Number.isInteger)],
-   removed:r.historyRemoved,attr:$('rollAttr').value,bonus:v.bonus,buff:v.buff,guard:v.guard}});
+   removed:[...(r.historyRemoved||[])],attr:$('rollAttr').value,bonus:v.bonus,buff:v.buff,guard:v.guard}};
+ const current=()=>rollSession===r&&r.historyId===id&&r.historyVersion===version;
+ rollNotice('Enviando rolagem…');
+ for(let attempt=0;attempt<3;attempt++){
+  try{
+   const saved=await onlineRPC('andares_history_roll',args);
+   if(saved!==true)throw Error('Rolagem sem confirmação');
+   if(current())rollNotice('✓ Registrada no histórico do mestre');
+   if(onlineCtx.role==='mestre')historyClient?.sync(id+'/'+version);
+   return;
+  }catch(error){
+   if(r.historyId===id&&r.historyVersion>version)return;
+   if(attempt<2){await new Promise(resolve=>setTimeout(resolve,600*(attempt+1)));continue}
+   const message='Rolagem não registrada. '+window.EdenRooms.message(error);
+   if(current())rollNotice(message,true);
+   onlineStatus(message);
+  }
+ }
 }
 const isMasterRoll=()=>rollSession?.master===true;
 const extraDieName=()=>isMasterRoll()?'Dado Preto':'Dado Branco';
@@ -465,7 +492,7 @@ const outcome=$('rollOutcome');outcome.className='roll-outcome';if(r.busy)outcom
 function newRollSession(actor=null){return {heroId:hero?.id||null,master:onlineCtx?.role==='mestre'&&!controllingBot(),actor,pending:0,base:null,whites:[],dice:[],busy:false}}
 function openDiceRoll(title='Teste manual',attr='',actor=null,isAttack=false){
  const master=onlineCtx?.role==='mestre'&&!controllingBot();if((!master&&!hero)||$('rollDialog').open)return;
- rollSession=newRollSession(actor);rollSession.isAttack=!!isAttack;$('rollTitle').textContent=title;$('rollHero').textContent=master?'Mestre · Teste de dados':hero.name+' · Nv. '+state.level;
+ rollNotice('');rollSession=newRollSession(actor);rollSession.isAttack=!!isAttack;$('rollTitle').textContent=title;$('rollHero').textContent=master?'Mestre · Teste de dados':hero.name+' · Nv. '+state.level;
  $('rollDialog').classList.toggle('master-roll',master);$('rollPlus').textContent='+ '+extraDieName();$('rollWhite').previousElementSibling.textContent=master?'Dados pretos':'Dados brancos';$('rollDialog').querySelector('.roll-foot').textContent='Toque em um '+extraDieName()+' para removê-lo. Novos dados só rolam ao apertar Rolar.';
  const config=$('rollDialog').querySelector('.roll-config');config.querySelector('.master-roll-actor')?.remove();
  if(master){const select=make('select');select.setAttribute('aria-label','Monstro para teste de atributo');const none=make('option','Teste livre (sem atributo do monstro)');none.value='';select.append(none);
@@ -476,7 +503,7 @@ function openDiceRoll(title='Teste manual',attr='',actor=null,isAttack=false){
  }
  $('rollAttr').value=attr;$('rollGuard').value='';$('rollDiceStage').replaceChildren();syncRollDice();refreshRoll();$('rollDialog').showModal()
 }
-async function initialRoll(){const r=rollSession;if(!r||r.busy||r.base||!rollActorValid(r))return;r.busy=true;if(historyClient){r.historyId=crypto.randomUUID();r.historyHero=onlineRecord?.id||null;r.historyVersion=0;r.historyRemoved=[]}r.base=[fairD6(),fairD6()];r.whites=Array.from({length:r.pending},fairD6);refreshRoll();await Promise.all(r.dice.map((d,i)=>animateRollDie(d,i<2?r.base[i]:r.whites[i-2],i)));if(rollSession!==r)return;r.busy=false;refreshRoll();publishDice(r)}
+async function initialRoll(){const r=rollSession;if(!r||r.busy||r.base||!rollActorValid(r))return;r.busy=true;if(onlineCtx){r.historyId=rollId();r.historyHero=onlineRecord?.id||null;r.historyVersion=0;r.historyRemoved=[]}r.base=[fairD6(),fairD6()];r.whites=Array.from({length:r.pending},fairD6);void publishDice(r);refreshRoll();await Promise.all(r.dice.map((d,i)=>animateRollDie(d,i<2?r.base[i]:r.whites[i-2],i)));if(rollSession!==r)return;r.busy=false;refreshRoll()}
 function addWhite(){const r=rollSession;if(!r||r.busy||!rollActorValid(r)||r.pending>=6)return;r.pending++;if(r.base)r.whites.push(null);syncRollDice();refreshRoll()}
 function removeWhite(d){const r=rollSession;if(!r||r.busy||!d.white)return;const i=r.dice.indexOf(d);if(i<2)return;d.slot.remove();r.dice.splice(i,1);if(r.base){const [n]=r.whites.splice(i-2,1);if(Number.isInteger(n))r.historyRemoved?.push(n)}r.pending--;syncRollDice();refreshRoll();publishDice(r)}
 async function rollAgain(){const r=rollSession;if(!r||!r.base||r.busy||!rollActorValid(r))return;r.base=null;r.whites=[];await initialRoll()}
