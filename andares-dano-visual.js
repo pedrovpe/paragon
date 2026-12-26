@@ -12,7 +12,18 @@
    e.lost===total(e.before)-total(e.after)&&e.blocked===total(e.shieldBefore)-total(e.shieldAfter)&&e.lost+e.blocked>0;
  }
  function element(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
- function create({portrait,renderCell}){
+ function impactStyle(event,skillRange){
+  const a=event.attack;
+  if(!a||event.kind==='heal')return '';
+  const types=String(a.type||'').split('+');
+  const range=a.slot?null:skillRange?.(event);
+  const melee=a.slot==='melee'||range===1;
+  if(types.includes('arcano'))return melee&&types.includes('fisico')?'runic':'arcane';
+  if(melee)return 'melee';
+  if(types.includes('fisico')&&(a.slot==='ranged'||range>1))return 'ranged';
+  return '';
+ }
+ function create({portrait,renderCell,skillRange}){
   let roomKey=null,arenaKey=null,initialized=false,lastId=0,queue=[],current=null,dialog=null,timers=[],scheduled=false;
   const reducedMotion=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   function later(fn,ms){const t=setTimeout(fn,ms);timers.push(t);return t}
@@ -70,19 +81,34 @@
    d.append(top,result,grid,route,footer);
    try{d.showModal()}catch{current=null;queue=[];return}
    result.classList.add('damage-replay-result-in');
-   const instant=reducedMotion(),pause=instant?100:450,step=instant?0:Math.min(45,Math.floor(330/Math.max(1,hits.length)));
+   const instant=reducedMotion(),fx=instant?'':impactStyle(event,skillRange);
+   const lead=fx==='ranged'?270:fx==='arcane'?300:fx?170:0;
+   const pause=instant?100:450,step=instant?0:Math.min(fx==='ranged'?88:55,Math.floor(330/Math.max(1,hits.length)));
+   // A blade sweeps diagonally. A spell expands outwards from the affected area.
+   if(fx==='melee'||fx==='runic')hits.sort((a,b)=>(a%9-Math.floor(a/9))-(b%9-Math.floor(b/9)));
+   if(fx==='arcane'&&hits.length){
+    const x=total(hits.map(i=>i%9))/hits.length,y=total(hits.map(i=>Math.floor(i/9)))/hits.length;
+    const radius=i=>(i%9-x)**2+(Math.floor(i/9)-y)**2;
+    hits.sort((a,b)=>radius(a)-radius(b));
+   }
    hits.forEach((i,index)=>{
+    if(fx)later(()=>{
+     if(current!==event)return;
+     const c=cells[i];
+     c.classList.add('strike-cell','strike-'+fx);
+     later(()=>c.classList.remove('strike-cell','strike-'+fx),980);
+    },pause+step*index-lead);
     later(()=>{
      if(current!==event)return;
      const c=cells[i],l=heal?event.after[i]-event.before[i]:event.before[i]-event.after[i],sh=event.shieldBefore[i]-event.shieldAfter[i];
-     c.classList.add(heal?'damage-replay-heal-impact':l?'damage-replay-impact':'damage-replay-protection-impact');
+     if(!fx)c.classList.add(heal?'damage-replay-heal-impact':l?'damage-replay-impact':'damage-replay-protection-impact');
      later(()=>{
       if(current!==event)return;
       cellRender(i,event.after[i],event.shieldAfter[i]);
       const float=element('span','damage-replay-float'+(!l?' is-shield':''),(heal?'+':'−')+(l||sh));
       c.append(float);
       if(l&&sh)c.append(element('span','damage-replay-float is-shield is-extra','−'+sh));
-     },instant?0:150);
+     },instant?0:fx?80:150);
     },pause+step*index)
    });
    later(()=>{

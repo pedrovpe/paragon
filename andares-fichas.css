@@ -685,3 +685,113 @@ dialog.damage-replay.fatal-pending>.damage-replay-grid{margin-bottom:29px}
  .has-history #masterHistory{grid-row:3}
  .has-history .vote-side{grid-column:1;grid-row:2}
 }
+
+/* Andares · impactos no grid. Os atrasos seguem o instante da perda de PV. */
+.damage-replay-cell.strike-cell{
+ --flare:#ff9b55;--core:#fff5cf;--contact:170ms;
+ z-index:3;pointer-events:none;
+ animation:strikeCutCell 420ms var(--contact) ease-out both;
+}
+.damage-replay-cell.strike-cell::before,
+.damage-replay-cell.strike-cell::after{
+ content:"";position:absolute;pointer-events:none;z-index:3;
+}
+.damage-replay-cell.strike-runic{--core:#fff;--flare:#bc77ff}
+.strike-melee::before,.strike-runic::before{
+ left:-64%;top:35%;width:228%;height:30%;
+ background:linear-gradient(180deg,transparent,var(--flare) 18%,var(--core) 43% 59%,var(--flare) 75%,transparent);
+ clip-path:polygon(0 80%,22% 36%,54% 12%,74% 17%,100% 29%,70% 50%,44% 86%,24% 92%);
+ animation:strikeEdge 470ms cubic-bezier(.32,.04,.4,1) both;
+}
+.strike-melee::after,.strike-runic::after{
+ inset:-25%;background:linear-gradient(135deg,transparent 37%,var(--flare) 49%,white 50%,var(--flare) 52%,transparent 65%);
+ clip-path:polygon(0 98%,39% 49%,13% 28%,43% 40%,56% 1%,54% 39%,100% 0,59% 54%,96% 67%,57% 61%,42% 98%,44% 62%);
+ animation:strikeScatter 410ms 165ms ease-out both;
+}
+@keyframes strikeEdge{
+ 0%{opacity:0;transform:rotate(-42deg) translateX(-48%) scaleX(.05)}
+ 22%{opacity:1;transform:rotate(-42deg) translateX(-29%) scaleX(.6)}
+ 38%{opacity:1;transform:rotate(-42deg) scale(1.18,1.6)}
+ 100%{opacity:0;transform:rotate(-42deg) translateX(42%) scale(.56,.12)}
+}
+@keyframes strikeCutCell{
+ 0%,100%{transform:none}
+ 12%{transform:translate(10%,-10%) scale(1.09);box-shadow:0 0 11px 3px var(--flare);filter:brightness(2)}
+ 35%{transform:translate(-5%,5%) scale(.92)}
+ 60%{transform:translate(2%,-2%)}
+}
+@keyframes strikeScatter{
+ 0%{opacity:0;transform:scale(.18)}
+ 12%{opacity:1}
+ 100%{opacity:0;transform:scale(1.4)}
+}
+.damage-replay-cell.strike-ranged{
+ --flare:#ffd37f;--contact:270ms;
+ animation-name:strikePierceCell;
+}
+.strike-ranged::before{
+ width:210%;height:42%;right:50%;top:29%;transform-origin:100% 50%;
+ background:linear-gradient(to right,#f6a74522,#ffcb60 35%,#fff6cd 82%,white);
+ clip-path:polygon(0 7%,17% 10%,26% 39%,74% 39%,69% 0,100% 50%,69% 100%,74% 61%,26% 61%,17% 90%,0 93%,10% 50%);
+ animation:strikeArrow 565ms linear both;
+}
+.strike-ranged::after{
+ inset:-14%;border:2px solid #ffe8a1;border-radius:50%;
+ background:radial-gradient(circle,white 0 10%,#ffbf4e 12%,transparent 52%);
+ box-shadow:0 0 7px #ffb740,inset 0 0 5px #ffe4a0;
+ animation:strikeRing 345ms 270ms ease-out both;
+}
+@keyframes strikeArrow{
+ 0%{transform:rotate(32deg) translateX(-125%);opacity:0}
+ 12%{opacity:1}
+ 48%{transform:rotate(32deg) translateX(7%);opacity:1}
+ 56%{transform:rotate(29deg);opacity:1}
+ 68%{transform:rotate(34deg)}
+ 80%{transform:rotate(32deg);opacity:.83}
+ 100%{transform:rotate(32deg);opacity:0}
+}
+@keyframes strikePierceCell{
+ 0%,100%{transform:none}
+ 14%{transform:translate(11%,7%) scale(.85);box-shadow:0 0 10px var(--flare);filter:brightness(2)}
+ 42%{transform:translate(-3%,-2%) scale(1.06)}
+}
+@keyframes strikeRing{
+ 0%{opacity:0;transform:scale(.15)}
+ 12%{opacity:1}
+ 100%{opacity:0;transform:scale(1.45)}
+}
+.damage-replay-cell.strike-arcane{
+ --flare:#bf76ff;--contact:300ms;
+ animation-name:strikeManaCell;
+}
+.strike-arcane::before{
+ inset:-31%;border-radius:50%;border:1px solid #d59aff;
+ background:repeating-conic-gradient(#eee0ff 0deg 5deg,transparent 5deg 30deg);
+ mask:radial-gradient(circle,transparent 44%,black 45% 49%,transparent 50% 56%,black 57%);
+ animation:strikeSigil 850ms ease-in-out both;
+}
+.strike-arcane::after{
+ inset:-24%;background:radial-gradient(ellipse,#fff 0 12%,#e4c5ff 22%,#af57ff 47%,#7230f5 73%);
+ clip-path:polygon(50% 0,58% 34%,81% 19%,66% 42%,100% 50%,66% 58%,81% 81%,58% 66%,50% 100%,42% 66%,19% 81%,34% 58%,0 50%,34% 42%,19% 19%,42% 34%);
+ animation:strikeStar 720ms ease-out both;
+}
+@keyframes strikeSigil{
+ 0%{opacity:0;transform:scale(.55) rotate(-80deg)}
+ 25%{opacity:1;transform:scale(1) rotate(0deg)}
+ 36%{opacity:1;transform:scale(.7) rotate(38deg)}
+ 100%{opacity:0;transform:scale(1.55) rotate(150deg)}
+}
+@keyframes strikeStar{
+ 0%{opacity:0;transform:scale(.08) rotate(-45deg)}
+ 38%{opacity:.9;transform:scale(.42) rotate(0deg)}
+ 46%{opacity:1;transform:scale(1.15) rotate(22deg)}
+ 100%{opacity:0;transform:scale(.03) rotate(125deg)}
+}
+@keyframes strikeManaCell{
+ 0%,100%{transform:none}
+ 15%{filter:brightness(2.35);transform:scale(1.08);box-shadow:0 0 15px 5px var(--flare),inset 0 0 12px #e8b8ff}
+ 50%{transform:scale(.87);box-shadow:0 0 8px #853af9}
+}
+@media(prefers-reduced-motion:reduce){
+ .damage-replay-cell.strike-cell,.damage-replay-cell.strike-cell::before,.damage-replay-cell.strike-cell::after{animation:none;content:none}
+}

@@ -862,7 +862,14 @@ function syncOwnBoardState(){
 let damageVisualController=null;
 function receiveDamageVisual(data,arena){
  if(!Array.isArray(data?.damage_events)||!window.AndaresDamageVisual||!onlineCtx)return;
- try{damageVisualController??=window.AndaresDamageVisual.create({renderCell,portrait:person=>{if(person.kind==='monster'){const m=monsterById(person.monster_id);return m?monsterPortrait(m):null}const h=pack?.heroes.find(h=>String(h.id)===String(person.class_id));return h?onlinePortrait(h):null}});damageVisualController.receive(data.damage_events,onlineCtx.room.room,arena?.revision??null)}catch(e){console.warn('Animação de dano indisponível',e)}
+ try{damageVisualController??=window.AndaresDamageVisual.create({renderCell,skillRange:event=>{
+ const {attacker,attack}=event;
+ if(attacker.kind==='monster'){
+  const m=monsterById(attacker.monster_id);
+  return (attack.monsterSkill===1?m?.extraAttack:m?.attack)?.range;
+ }
+ return pack?.heroes.find(h=>String(h.id)===String(attacker.class_id))?.skills?.[attack.skill]?.range;
+},portrait:person=>{if(person.kind==='monster'){const m=monsterById(person.monster_id);return m?monsterPortrait(m):null}const h=pack?.heroes.find(h=>String(h.id)===String(person.class_id));return h?onlinePortrait(h):null}});damageVisualController.receive(data.damage_events,onlineCtx.room.room,arena?.revision??null)}catch(e){console.warn('Animação de dano indisponível',e)}
 }
 let boardCameras=[],cameraPositions=new Map();
 function drawCameras(){
