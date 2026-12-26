@@ -795,3 +795,110 @@ dialog.damage-replay.fatal-pending>.damage-replay-grid{margin-bottom:29px}
 @media(prefers-reduced-motion:reduce){
  .damage-replay-cell.strike-cell,.damage-replay-cell.strike-cell::before,.damage-replay-cell.strike-cell::after{animation:none;content:none}
 }
+
+/* Impactos do bestiário. A cor acompanha o ataque, inclusive o segundo golpe do chefe. */
+.strike-cell.strike-tone-blood{--flare:#ff4156}
+.strike-cell.strike-tone-iron{--flare:#bddbff}
+.strike-cell.strike-tone-frost{--flare:#36f4ed}
+.strike-cell.strike-tone-venom{--flare:#bdfc50}
+.strike-cell.strike-tone-moss{--flare:#72e697}
+.strike-cell.strike-tone-fire{--flare:#ff651f}
+.strike-cell.strike-tone-amber{--flare:#ffbd59}
+.strike-cell.strike-tone-shade{--flare:#c271ff}
+
+/* Rasgo de três pontas */
+.damage-replay-cell.strike-rend{--contact:190ms;animation-name:beastRecoil}
+.strike-rend::before,.strike-rend::after{
+ inset:-26%;background:linear-gradient(115deg,var(--flare) 8%,white 49%,var(--flare) 82%);
+ clip-path:polygon(0 16%,24% 26%,45% 54%,62% 100%,36% 59%,0 16%,13% 0,42% 15%,69% 52%,85% 98%,60% 57%,13% 0,47% 0,75% 17%,95% 51%,100% 76%,69% 29%,47% 0,13% 0);
+ animation:beastRake 480ms ease-out both;
+}
+.strike-rend::after{
+ background:#260819;filter:none;
+ animation:beastWounds 540ms 205ms ease-out both;z-index:2;
+}
+@keyframes beastRake{
+ 0%{transform:translate(-58%,-64%) scale(.2);opacity:0}
+ 18%{opacity:.9}
+ 40%{transform:translate(0) scale(1.12);opacity:1}
+ 65%{opacity:.7}
+ 100%{transform:translate(43%,57%) scale(.74);opacity:0}
+}
+@keyframes beastWounds{
+ 0%{opacity:0;transform:scale(.65)}
+ 18%{opacity:1;transform:scale(.95)}
+ 100%{opacity:0;transform:scale(.83)}
+}
+@keyframes beastRecoil{
+ 0%,100%{transform:none}
+ 12%{filter:brightness(1.7);transform:translate(13%,16%) rotate(6deg);box-shadow:0 0 14px var(--flare)}
+ 32%{transform:translate(-8%,-5%) rotate(-4deg)}
+ 56%{transform:translate(4%,3%)}
+}
+
+/* Pancada, fissuras e fragmentos */
+.damage-replay-cell.strike-crush{--contact:230ms;animation-name:beastSlam}
+.strike-crush::before{
+ inset:-9%;background:var(--flare);
+ clip-path:polygon(48% 47%,32% 38%,30% 24%,0 2%,36% 21%,39% 33%,50% 40%,65% 15%,63% 0,71% 17%,57% 45%,74% 49%,97% 29%,82% 54%,61% 55%,77% 67%,74% 79%,99% 100%,67% 83%,68% 71%,52% 59%,38% 72%,41% 87%,26% 100%,34% 84%,29% 72%,42% 53%,22% 58%,0 44%,22% 50%);
+ animation:beastCrack 660ms 222ms ease-out both;
+}
+.strike-crush::after{
+ left:43%;top:43%;width:14%;height:14%;border-radius:18%;background:var(--flare);
+ box-shadow:-2.4em -.6em var(--flare),-1.4em -1.7em #ffe5ae,1.5em -1.9em var(--flare),2.1em .25em #ffefc5,-1.3em 1.6em var(--flare),.7em 1.3em #fff3e0;
+ animation:beastRubble 520ms 235ms cubic-bezier(.1,.64,.31,1) both;
+}
+@keyframes beastSlam{
+ 0%,100%{transform:none}
+ 13%{transform:scale(1.18,.64) translateY(21%);box-shadow:0 0 16px 5px var(--flare);filter:brightness(2.4)}
+ 36%{transform:scale(.92,1.08) translateY(-7%)}
+ 55%{transform:translateX(-7%)}
+ 72%{transform:translateX(5%)}
+}
+@keyframes beastCrack{
+ 0%{opacity:0;transform:scale(.1)}
+ 14%{opacity:1;transform:scale(1.15)}
+ 40%{opacity:1;transform:scale(1);background:#1c1315}
+ 100%{opacity:0;transform:scale(1)}
+}
+@keyframes beastRubble{
+ 0%{opacity:0;transform:scale(.1)}
+ 12%{opacity:1}
+ 65%{opacity:.88;transform:translateY(-80%) scale(1) rotate(25deg)}
+ 100%{opacity:0;transform:translateY(200%) scale(1.25) rotate(37deg)}
+}
+
+/* Rajada de energia ou de esporos */
+.damage-replay-cell.strike-blast{--contact:280ms;animation-name:beastBurst}
+.strike-blast::before{
+ height:62%;width:220%;left:19%;top:19%;transform-origin:14% 50%;border-radius:50%;
+ background:radial-gradient(ellipse 15% 48% at 14% 50%,#fff 18%,var(--flare) 64%,transparent 100%),
+ linear-gradient(90deg,transparent 5%,var(--flare) 16%,transparent 100%);
+ clip-path:polygon(0 50%,3% 16%,14% 0,100% 48%,14% 100%,3% 84%);
+ animation:beastBolt 400ms cubic-bezier(.45,.04,.73,.68) both;
+}
+.strike-blast::after{
+ inset:-40%;border-radius:50%;
+ background:radial-gradient(circle,#fff 0 7%,var(--flare) 15%,transparent 42%,var(--flare) 48%,transparent 55%),
+ repeating-conic-gradient(from 14deg,transparent 0 22deg,var(--flare) 23deg 26deg,transparent 27deg 36deg);
+ animation:beastNova 530ms 273ms ease-out both;
+}
+@keyframes beastBolt{
+ 0%{opacity:0;transform:rotate(-32deg) translateX(126%) scale(.3)}
+ 24%{opacity:1}
+ 70%{transform:rotate(-32deg);opacity:1}
+ 100%{transform:rotate(-32deg) scale(.08);opacity:0}
+}
+@keyframes beastNova{
+ 0%{opacity:0;transform:scale(.08)}
+ 15%{opacity:1;transform:scale(.72)}
+ 100%{opacity:0;transform:scale(1.3) rotate(34deg)}
+}
+@keyframes beastBurst{
+ 0%,100%{transform:none}
+ 18%{transform:scale(.82);box-shadow:inset 0 0 12px 5px var(--flare),0 0 12px var(--flare);filter:brightness(1.9)}
+ 48%{transform:scale(1.1);box-shadow:0 0 14px var(--flare)}
+}
+@media(prefers-reduced-motion:reduce){
+ .damage-replay-cell.strike-cell,.damage-replay-cell.strike-cell::before,.damage-replay-cell.strike-cell::after{animation:none;content:none}
+}

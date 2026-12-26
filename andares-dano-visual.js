@@ -12,6 +12,31 @@
    e.lost===total(e.before)-total(e.after)&&e.blocked===total(e.shieldBefore)-total(e.shieldAfter)&&e.lost+e.blocked>0;
  }
  function element(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
+ // Primary and secondary attacks follow the bestiary's monsterSkill order.
+ const monsterHits={
+  slime:['crush:moss'],
+  'goblin-comum':['rend:iron'],
+  'esqueleto-guerreiro':['rend:frost'],
+  'rato-ocultista':['blast:shade'],
+  morcegos:['rend:blood'],
+  'aranha-filhote':['rend:venom'],
+  diabrete:['blast:fire'],
+  'fungo-viscoso':['blast:moss'],
+  'lobo-cinzento':['rend:blood'],
+  'marionete-quebrada':['crush:iron'],
+  'orc-combatente':['crush:fire'],
+  'serpente-venenosa':['rend:venom'],
+  'guarda-do-reino':['crush:iron'],
+  'besouro-gigante':['crush:amber'],
+  'cacador-das-sombras':['rend:shade'],
+  'golem-de-pedra':['crush:amber'],
+  'troll-musgoso':['crush:moss'],
+  'homem-rato':['rend:iron'],
+  carcereiro:['crush:iron'],
+  'olho-profano':['blast:shade'],
+  'vhal-zar':['rend:frost','blast:frost'],
+  fungor:['crush:amber','blast:venom']
+ };
  function impactStyle(event,skillRange){
   const a=event.attack;
   if(!a||event.kind==='heal')return '';
@@ -81,12 +106,17 @@
    d.append(top,result,grid,route,footer);
    try{d.showModal()}catch{current=null;queue=[];return}
    result.classList.add('damage-replay-result-in');
-   const instant=reducedMotion(),fx=instant?'':impactStyle(event,skillRange);
-   const lead=fx==='ranged'?270:fx==='arcane'?300:fx?170:0;
-   const pause=instant?100:450,step=instant?0:Math.min(fx==='ranged'?88:55,Math.floor(330/Math.max(1,hits.length)));
+   const instant=reducedMotion();
+   const special=!heal&&!instant&&event.attacker.kind==='monster'&&event.attack
+    ?monsterHits[event.attacker.monster_id]?.[event.attack.monsterSkill??0]:null;
+   const [fx,tint]=special?special.split(':'):[instant?'':impactStyle(event,skillRange)];
+   const tone=tint?'strike-tone-'+tint:null;
+   const lead=({rend:190,crush:230,blast:280,ranged:270,arcane:300})[fx]??(fx?170:0);
+   const pause=instant?100:450,step=instant?0:Math.min(fx==='ranged'||fx==='blast'?88:fx==='crush'?26:55,Math.floor(330/Math.max(1,hits.length)));
    // A blade sweeps diagonally. A spell expands outwards from the affected area.
    if(fx==='melee'||fx==='runic')hits.sort((a,b)=>(a%9-Math.floor(a/9))-(b%9-Math.floor(b/9)));
-   if(fx==='arcane'&&hits.length){
+   if(fx==='rend')hits.sort((a,b)=>(a%9+Math.floor(a/9))-(b%9+Math.floor(b/9)));
+   if((fx==='arcane'||fx==='crush')&&hits.length){
     const x=total(hits.map(i=>i%9))/hits.length,y=total(hits.map(i=>Math.floor(i/9)))/hits.length;
     const radius=i=>(i%9-x)**2+(Math.floor(i/9)-y)**2;
     hits.sort((a,b)=>radius(a)-radius(b));
@@ -95,8 +125,10 @@
     if(fx)later(()=>{
      if(current!==event)return;
      const c=cells[i];
-     c.classList.add('strike-cell','strike-'+fx);
-     later(()=>c.classList.remove('strike-cell','strike-'+fx),980);
+     const styles=['strike-cell','strike-'+fx];
+     if(tone)styles.push(tone);
+     c.classList.add(...styles);
+     later(()=>c.classList.remove(...styles),980);
     },pause+step*index-lead);
     later(()=>{
      if(current!==event)return;
