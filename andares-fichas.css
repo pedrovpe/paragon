@@ -609,3 +609,9 @@ dialog.damage-replay.fatal-pending>.damage-replay-grid{margin-bottom:29px}
 
 .board-cell .camera-ghost{position:absolute;opacity:.24;pointer-events:none;filter:grayscale(.65);z-index:2}
 .board-cell .camera-badge{position:absolute;bottom:3%;right:4%;font-size:clamp(10px,1.25vw,18px);opacity:.78;pointer-events:none;z-index:3}
+
+.character-entry{display:flex;flex-direction:column;min-width:0;gap:4px}
+.character-entry .online-char-card{width:100%;flex:1}
+.character-actions{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;color:#bdcce0;font-size:12px;padding-left:5px}
+.character-actions .character-delete{color:#ffc3bb;background:#421f2a;border:1px solid #995764;border-radius:7px;font-size:13px;padding:9px 12px;min-height:40px}
+.character-actions .character-delete:hover,.character-actions .character-delete:focus-visible{background:#762d39;color:white}
