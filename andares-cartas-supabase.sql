@@ -23,6 +23,8 @@ declare
  counts integer[];
  best integer;
  eligible boolean;
+ voters integer;
+ cast_count integer;
 begin
  if p_action in ('start','cancel') and not m then raise exception 'Somente o mestre controla a votação';end if;
  if p_action='start' then
@@ -42,12 +44,22 @@ begin
  ts:=clock_timestamp();
  eligible:=not m and not exists(select from eden_private.andares_cameras where room_id=p_room and owner_id=u);
  if r.winner is null then
-  if ts>=r.starts+interval '12 seconds' then
-   -- Recheck presence and TV status at tally time.
-   select array[count(*) filter(where v.value='1'),count(*) filter(where v.value='2'),count(*) filter(where v.value='3')]::integer[]
-   into counts from jsonb_each_text(r.votes) v where exists(select from public.eden_health_presence p
-    where p.room_id=p_room and p.owner_id=v.key::uuid)
-    and not exists(select from eden_private.andares_cameras k where k.room_id=p_room and k.owner_id=v.key::uuid);
+  if p_action='vote' and p_round=r.round_id and ts>=r.starts and ts<r.starts+interval '12 seconds' then
+   if not eligible then raise exception 'Somente os jogadores podem votar';end if;
+   if p_choice is null or p_choice not between 1 and 3 then raise exception 'Carta inválida';end if;
+   update eden_private.andares_card_rounds set votes=jsonb_set(votes,array[u::text],to_jsonb(p_choice)) where room_id=p_room returning * into r;
+  end if;
+  -- Count each current voter once, after recording the vote under the round lock.
+  select count(*),count(v.choice),
+    array[count(*) filter(where v.choice='1'),count(*) filter(where v.choice='2'),count(*) filter(where v.choice='3')]::integer[]
+  into voters,cast_count,counts
+  from (
+   select distinct p.owner_id,r.votes->>p.owner_id::text as choice
+   from public.eden_health_presence p join eden_private.rooms rm on rm.id=p.room_id
+   where p.room_id=p_room and p.owner_id<>rm.master_id
+    and not exists(select from eden_private.andares_cameras k where k.room_id=p_room and k.owner_id=p.owner_id)
+  ) v;
+  if ts>=r.starts+interval '12 seconds' or (voters>0 and cast_count=voters) then
    best:=greatest(counts[1],counts[2],counts[3]);
    if cardinality(array_positions(counts,best))>1 then
     update eden_private.andares_card_rounds set round_id=gen_random_uuid(),attempt=attempt+1,
@@ -57,10 +69,6 @@ begin
     update eden_private.andares_card_rounds set winner=array_position(counts,best),revealed=ts
      where room_id=p_room returning * into r;
    end if;
-  elsif p_action='vote' and p_round=r.round_id and ts>=r.starts then
-   if not eligible then raise exception 'Somente os jogadores podem votar';end if;
-   if p_choice is null or p_choice not between 1 and 3 then raise exception 'Carta inválida';end if;
-   update eden_private.andares_card_rounds set votes=jsonb_set(votes,array[u::text],to_jsonb(p_choice)) where room_id=p_room returning * into r;
   end if;
  end if;
  return jsonb_build_object('active',true,'round',r.round_id,'attempt',r.attempt,'canVote',eligible,

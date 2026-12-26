@@ -23,7 +23,7 @@ window.AndaresCards=function({rpc,master}){
    const data=await rpc('andares_cards',{p_action:action,p_choice:choice??null,p_round:state?.round??null});
    if(seq!==serial)return;
    const now=performance.now(),lag=Math.min(600,(now-started)/2);
-   next=now+(data.active?930:1200);
+   next=now+(data.active&&!data.winner?350:1200);
    if(data.active)byId('cardsError').textContent='';
    if(!data.active){closeVote();return}
    const newRound=data.round!==state?.round;
@@ -75,9 +75,9 @@ window.AndaresCards=function({rpc,master}){
   if(changed)title.textContent=won?'Carta escolhida':dealing?(state.attempt>1?'Empate! Embaralhando…':'Embaralhando…'):open?'Escolha do próximo andar':'Contando votos…';
   const time=won?faces[state.face][0]:dealing?'Rodada '+state.attempt:Math.max(0,Math.ceil(remaining/1000))+' s';
   if(clock.textContent!==time)clock.textContent=time;
-  bar.style.transform='scaleX('+Math.max(0,Math.min(1,remaining/12000))+')';
+  bar.style.transform='scaleX('+(won?0:Math.max(0,Math.min(1,remaining/12000)))+')';
   if(now>=errorUntil){
-   const message=won?'A carta '+state.winner+' venceu.':dealing?'As três cartas estão viradas para baixo.':!open?'Aguarde o resultado.':!state.canVote?'Acompanhe a votação dos jogadores.':state.mine?'Voto na carta '+state.mine+'. Você pode mudar até o fim.':'Escolha uma das três cartas.';
+   const message=won?'A carta '+state.winner+' venceu.':dealing?'As três cartas estão viradas para baixo.':!open?'Aguarde o resultado.':!state.canVote?'Acompanhe a votação dos jogadores.':state.mine?'Voto na carta '+state.mine+'. Você pode mudar enquanto faltarem votos.':'Escolha uma das três cartas.';
    if(hint.textContent!==message)hint.textContent=message;
   }
   cards.forEach((card,i)=>{
