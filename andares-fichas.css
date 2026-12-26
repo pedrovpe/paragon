@@ -606,3 +606,6 @@ dialog.damage-replay.fatal-pending>.damage-replay-grid{margin-bottom:29px}
 .inspect-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:16px;text-align:center}
 .inspect-items .inventory-face{height:auto;aspect-ratio: .71;margin:8px auto}
 .inspect-items .modal-grid{width:min(100%,220px);margin:8px auto}
+
+.board-cell .camera-ghost{position:absolute;opacity:.24;pointer-events:none;filter:grayscale(.65);z-index:2}
+.board-cell .camera-badge{position:absolute;bottom:3%;right:4%;font-size:clamp(10px,1.25vw,18px);opacity:.78;pointer-events:none;z-index:3}
