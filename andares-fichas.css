@@ -615,3 +615,39 @@ dialog.damage-replay.fatal-pending>.damage-replay-grid{margin-bottom:29px}
 .character-actions{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;color:#bdcce0;font-size:12px;padding-left:5px}
 .character-actions .character-delete{color:#ffc3bb;background:#421f2a;border:1px solid #995764;border-radius:7px;font-size:13px;padding:9px 12px;min-height:40px}
 .character-actions .character-delete:hover,.character-actions .character-delete:focus-visible{background:#762d39;color:white}
+
+/* Votação do andar */
+.vote-side{display:flex;flex-direction:column;gap:10px;min-width:0}
+#cardsLaunch:not([hidden]){display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:46px;border:1px solid #cbac66;border-radius:8px;background:linear-gradient(#282731,#090a0e);color:#ffdf9d;font:700 19px Georgia,serif}
+#cardsLaunch:hover{border-color:#fff2be;box-shadow:0 0 12px #edc77633}
+#cardsError:empty{display:none}
+#cardsError{color:#ffc3bb;font-size:13px}
+@media(max-width:760px){#cardsLaunch,#cardsError{order:-1}}
+#cardsVote{width:min(92vw,720px);max-height:94dvh;box-sizing:border-box;margin:auto;padding:clamp(12px,3.5vw,30px);border:1px solid #a7874f;background:radial-gradient(ellipse at top,#282532,#0a0b12 76%);box-shadow:0 24px 80px #000b,inset 0 0 0 5px #13131a;text-align:center;color:#ffedc4;overflow:auto}
+#cardsVote::backdrop{background:#03060bd9;backdrop-filter:blur(4px)}
+.vote-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:clamp(10px,2.8vw,13px);letter-spacing:.13em;color:#d5ba82}
+#cardsTime{font:700 clamp(15px,4vw,21px) Georgia,serif;letter-spacing:0;color:#ffe6a6}
+.vote-track{margin:10px 0 20px;height:3px;background:#ffffff19}
+#cardsBar{height:100%;background:#f0c16a;transform-origin:left;transition:transform .1s linear}
+#cardsTitle{margin:0 0 20px;color:inherit;font:700 clamp(19px,4.8vw,32px) Georgia,serif}
+.vote-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5%;margin:0 auto;width:min(98%,110dvh);padding:8px 0}
+#cardsVote .vote-card{display:block;position:relative;width:100%;min-width:0;min-height:0;padding:0;border:none;border-radius:7%;background:transparent;aspect-ratio: .705;perspective:850px;opacity:1;filter:none;box-shadow:none;touch-action:manipulation;transition:transform .2s}
+#cardsVote .vote-card:disabled{cursor:default}
+.vote-flip,.vote-face,.vote-back{position:absolute;inset:0;border-radius:inherit;display:flex;align-items:center;justify-content:center}
+.vote-flip{transform-style:preserve-3d;transition:transform .8s cubic-bezier(.2,.75,.24,1);box-shadow:0 6px 16px #0008}
+.vote-back,.vote-face{backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;border:1px solid #bc9a55;box-sizing:border-box;color:#f1ce85}
+.vote-back{background:radial-gradient(circle,#222126 0%,#08080a 65%,#010102)}
+.vote-back:before,.vote-face:before{content:'';position:absolute;inset:4%;border:1px solid #b89456aa;border-radius:5%;pointer-events:none}
+.vote-back img{width:64%;height:auto;pointer-events:none}
+.vote-back span{position:absolute;bottom:10%;font:700 clamp(13px,3vw,21px) Georgia,serif}
+.vote-face{transform:rotateY(180deg);background:radial-gradient(circle at 50% 38%,#573823,#191017 78%);flex-direction:column;gap:7%;font:700 clamp(13px,3.4vw,25px) Georgia,serif}
+.vote-face svg{width:62%;height:auto;filter:drop-shadow(0 3px 3px #0007)}
+.vote-card.turned .vote-flip{transform:rotateY(180deg) scale(1.06);box-shadow:0 0 24px #ffce715c}
+#cardsVote .vote-card.chosen{transform:translateY(-6px);outline:3px solid #ffdb7f;outline-offset:2px;box-shadow:0 0 22px #f6b45366}
+@media(hover:hover){#cardsVote .vote-card:enabled:hover{transform:translateY(-6px)}}
+.vote-card.dealing{animation:voteDeal 1s ease-in-out}
+@keyframes voteDeal{0%,100%{transform:none}28%,66%{transform:translateX(calc(var(--offset)*116%)) rotate(calc(var(--offset)*9deg)) scale(.92)}48%{transform:translateX(calc(var(--offset)*75%)) rotate(calc(var(--offset)*-12deg)) scale(.94)}}
+#cardsHint{font-size:clamp(13px,3vw,16px);color:#e1d9ce;margin:18px 0 4px}
+#cardsCancel{margin-top:12px;color:#e7c2b9;border:1px solid #755557;background:#2e1e26;border-radius:6px;padding:8px 14px}
+@media(max-height:480px){.vote-three{width:min(90%,86dvh)}#cardsTitle,.vote-track,#cardsHint,#cardsCancel{margin:5px auto}}
+@media(prefers-reduced-motion:reduce){.vote-card.dealing{animation:none}.vote-flip,#cardsBar{transition:none}}
