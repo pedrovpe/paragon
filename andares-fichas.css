@@ -651,3 +651,37 @@ dialog.damage-replay.fatal-pending>.damage-replay-grid{margin-bottom:29px}
 #cardsCancel{margin-top:12px;color:#e7c2b9;border:1px solid #755557;background:#2e1e26;border-radius:6px;padding:8px 14px}
 @media(max-height:480px){.vote-three{width:min(90%,86dvh)}#cardsTitle,.vote-track,#cardsHint,#cardsCancel{margin:5px auto}}
 @media(prefers-reduced-motion:reduce){.vote-card.dealing{animation:none}.vote-flip,#cardsBar{transition:none}}
+
+/* Histórico privado do mestre */
+#masterHistory{border:1px solid #405e7f;border-radius:10px;background:#12263f;padding:12px;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;height:min(620px,calc(100vw - 526px));font-size:13px;line-height:1.35;color:#e4edf8}
+#masterHistory h2{font:normal 20px Georgia,serif;margin:2px 0 10px}
+.history-list{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#556f91 transparent}
+.history-note,.history-label,.history-sum{color:#b6cae1;font-size:12px}
+.history-row{background:#0c1c32;border:1px solid #334d69;border-radius:8px;padding:9px;margin-bottom:8px;overflow-wrap:anywhere}
+.history-top{display:flex;align-items:baseline;justify-content:space-between;gap:5px;font-weight:700}
+.history-top time{font-size:10px;color:#abc0d8;font-weight:400;font-variant-numeric:tabular-nums}
+.history-hero,.history-master{color:#ffdb8e}
+.history-monster,.history-loss{color:#ffacab}
+.history-ok{color:#94e9bd}
+.history-target,.history-label{margin:3px 0}
+.history-dice{display:flex;gap:4px;flex-wrap:wrap;margin:7px 0}
+.history-die{display:grid;place-items:center;width:26px;height:26px;border-radius:6px;border:1px solid #d4ae67;font:bold 16px Georgia,serif;box-shadow:inset 0 -3px 2px #0003,0 2px 3px #0005}
+.history-die.blue{color:#fff2b8;background:radial-gradient(ellipse at 24% 10%,#4584c0,#153660 76%)}
+.history-die.white{color:#714310;background:linear-gradient(#fffdf5,#d9cbb2)}
+.history-die.black{color:#ffdb89;background:linear-gradient(#37383b,#030305)}
+.history-die.removed{opacity:.6;text-decoration:line-through 2px #ff4646}
+.history-total{font-weight:600;margin-top:2px}
+.history-total strong{font-size:18px;color:#ffdb8e}
+.history-more{font-size:13px;margin-top:6px;padding:6px}
+@media(min-width:980px){
+ .andares-combat-layout.has-history{margin-inline:calc(50% - min(50vw - 24px,562px));width:min(100vw - 48px,1124px);grid-template-columns:minmax(220px,250px) minmax(0,620px) minmax(190px,230px)}
+}
+@media(max-width:979px){
+ .has-history #masterHistory{grid-column:1/-1;grid-row:2;height:auto;max-height:390px}
+ .has-history .combat-board{grid-column:1;grid-row:1}
+ .has-history .vote-side{grid-column:2;grid-row:1}
+}
+@media(max-width:760px){
+ .has-history #masterHistory{grid-row:3}
+ .has-history .vote-side{grid-column:1;grid-row:2}
+}
