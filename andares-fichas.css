@@ -581,3 +581,21 @@ dialog.damage-replay.is-fatal{border-color:#d16a57;box-shadow:0 18px 70px #000a,
 
 /* Reserve clearance for the separated halves without shifting the portrait row. */
 dialog.damage-replay.fatal-pending>.damage-replay-grid{margin-bottom:29px}
+
+/* Three diagonal wounds, four independently displaced sections of the hero grid. */
+.fatal-shard1{clip-path:polygon(0 0,100% 0,100% 1%,0 71%);--dx:-5%;--dy:-8%;--twist:-4deg}
+.fatal-shard2{clip-path:polygon(0 71%,100% 1%,100% 15%,0 85%);--dx:-2%;--dy:-3%;--twist:-2deg}
+.fatal-shard3{clip-path:polygon(0 85%,100% 15%,100% 29%,0 99%);--dx:2%;--dy:3%;--twist:2deg}
+.fatal-shard4{clip-path:polygon(0 99%,100% 29%,100% 100%,0 100%);--dx:5%;--dy:8%;--twist:4deg}
+.damage-replay-fatal-half[class*="fatal-shard"]{animation:clawShatter 1.3s .21s cubic-bezier(.15,.78,.2,1) both}
+@keyframes clawShatter{0%{transform:none;filter:brightness(1.3)}24%{transform:translate(var(--dx),var(--dy)) rotate(var(--twist));filter:brightness(1.05)}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--twist));filter:brightness(.57);opacity:.86}}
+.claw-strike{position:absolute;inset:0;z-index:12;filter:drop-shadow(0 0 4px #ff2739) drop-shadow(0 0 9px #9e001b)}
+.claw-tear{position:absolute;left:50%;top:var(--y);height:8%;width:132%;transform:translate(-50%,-50%) rotate(-35deg);transform-origin:center;animation:clawRip .34s var(--lag) cubic-bezier(.3,.05,.2,1) both}
+.claw-1{--y:36%;--lag:0s;width:118%;left:48%}
+.claw-2{--y:50%;--lag:.045s;height:10%}
+.claw-3{--y:64%;--lag:.09s;width:118%;left:52%}
+.claw-tear:before,.claw-tear:after{content:'';position:absolute;inset:0;clip-path:polygon(0 60%,17% 34%,27% 29%,25% 15%,35% 24%,57% 10%,69% 21%,78% 12%,75% 24%,100% 50%,80% 57%,63% 81%,64% 66%,46% 91%,33% 76%,20% 88%,23% 71%);background:linear-gradient(#ffad59,#e0002d 40%,#8c0017 65%,#ff7038)}
+.claw-tear:after{inset:21% 2%;background:#17050c;animation:clawHeat 1.25s var(--lag) both}
+@keyframes clawRip{from{clip-path:inset(0 0 0 100%)}to{clip-path:inset(0)}}
+@keyframes clawHeat{0%,25%{background:#fff9dc}48%{background:#ff4422}100%{background:#14030a}}
+@media(prefers-reduced-motion:reduce){.damage-replay-fatal-half[class*="fatal-shard"],.claw-tear,.claw-tear:after{animation:none}.claw-strike{filter:none}}

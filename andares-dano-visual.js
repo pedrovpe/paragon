@@ -41,7 +41,7 @@
   }
   function play(){
    if(current||!queue.length)return;
-   const event=queue.shift();current=event;const heal=event.kind==='heal',fatal=!heal&&event.target.kind==='monster'&&total(event.before)>0&&total(event.after)===0;
+   const event=queue.shift();current=event;const heal=event.kind==='heal',claws=event.attacker.kind==='monster'&&event.target.kind==='hero',fatal=!heal&&(claws||event.target.kind==='monster')&&total(event.before)>0&&total(event.after)===0;
    const d=getDialog();d.replaceChildren();d.classList.toggle('is-heal',heal);d.classList.toggle('is-fatal',false);d.classList.toggle('fatal-windup',false);d.classList.toggle('fatal-pending',fatal);
    const top=element('header','damage-replay-header'),head=element('div','damage-replay-headcopy');
    const title=element('h2','damage-replay-title',event.target.name);title.id='damageReplayTitle';
@@ -98,7 +98,7 @@
     // along the same diagonal and separate the two halves after the slash.
     const overlay=element('div','damage-replay-fatal-overlay');
     overlay.setAttribute('aria-hidden','true');
-    for(const side of ['upper','lower']){
+    for(const side of (claws?['shard1','shard2','shard3','shard4']:['upper','lower'])){
      const half=grid.cloneNode(true);
      half.classList.add('damage-replay-fatal-half','fatal-'+side);
      half.removeAttribute('role');half.removeAttribute('aria-label');
@@ -106,12 +106,13 @@
      for(const n of half.querySelectorAll('.damage-replay-cell'))n.classList.remove('damage-replay-impact','damage-replay-protection-impact');
      overlay.append(half);
     }
-    const slash=element('div','damage-replay-fatal-slash');
+    const slash=element('div',claws?'claw-strike':'damage-replay-fatal-slash');
+    if(claws){for(let i=1;i<=3;i++)slash.append(element('span','claw-tear claw-'+i))}else
     slash.append(element('span','damage-replay-fatal-blade'),element('span','damage-replay-fatal-trail'),element('span','damage-replay-fatal-edge'));
     const sparks=element('div','damage-replay-fatal-sparks');for(let i=0;i<12;i++)sparks.append(element('span','fatal-spark'));
     overlay.append(element('div','damage-replay-fatal-flash'),element('div','damage-replay-fatal-shockwave'),slash,sparks);grid.append(overlay);
     grid.classList.add('fatal-severed');d.classList.remove('fatal-windup');d.classList.add('is-fatal');
-    footer.textContent='DANO FATAL · Monstro derrotado';
+    footer.textContent=claws?'DANO FATAL · Herói derrotado':'DANO FATAL · Monstro derrotado';
    },instant?500:1900);
    later(finish,fatal?4500:3000)
   }
